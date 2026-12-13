@@ -413,31 +413,49 @@ export default function App() {
           }))
         );
       }
+setPublicSandboxAgen
+      
+const params = new URLSearchParams(window.location.search);
+const requestedWidgetToken = params.get("widget");
 
-      const { data: pubAgencies } = await supabase.rpc("get_public_widget_agencies");
-      if (pubAgencies && pubAgencies.length > 0) {
-        const mapped = pubAgencies.map((a) => ({
-          id: a.id,
-          publicWidgetToken: a.public_widget_token,
-          name: a.name,
-          country: a.country,
-          city: a.city || "",
-          region: a.region || "",
-          postalCode: a.postal_code || "",
-          streetAddress: a.street_address || "",
-          timeZone: a.time_zone || TIMEZONES[0],
-          currency: a.currency || "USD",
-          primaryLanguage: a.primary_language || "English",
-          supportedLanguages: Array.isArray(a.supported_languages) ? a.supported_languages : ["English"],
-          phone: a.phone || "",
-          hours: a.hours || "",
-          subscriptionStatus: a.subscription_status || "active",
-          listings: Array.isArray(a.listings) ? a.listings : [],
-          faqs: Array.isArray(a.faqs) ? a.faqs : [],
-        }));
-        setPublicSandboxAgencies(mapped);
-        setWidgetAgencyId((prev) => prev || mapped[0].id);
-      }
+if (requestedWidgetToken) {
+  const { data: pubAgencies, error: pubError } = await supabase.rpc(
+    "get_public_widget_agency",
+    { p_widget_token: requestedWidgetToken }
+  );
+
+  if (pubError) throw pubError;
+
+  if (Array.isArray(pubAgencies) && pubAgencies.length > 0) {
+    const mapped = pubAgencies.map((a) => ({
+      id: a.id,
+      publicWidgetToken: a.public_widget_token,
+      name: a.name,
+      country: a.country,
+      city: a.city || "",
+      region: a.region || "",
+      postalCode: a.postal_code || "",
+      streetAddress: a.street_address || "",
+      timeZone: a.time_zone || TIMEZONES[0],
+      currency: a.currency || "USD",
+      primaryLanguage: a.primary_language || "English",
+      supportedLanguages: Array.isArray(a.supported_languages)
+        ? a.supported_languages
+        : ["English"],
+      phone: a.phone || "",
+      hours: a.hours || "",
+      subscriptionStatus: a.subscription_status || "active",
+      listings: Array.isArray(a.listings) ? a.listings : [],
+      faqs: Array.isArray(a.faqs) ? a.faqs : [],
+    }));
+
+    setPublicSandboxAgencies(mapped);
+    setWidgetAgencyId(mapped[0].id);
+  } else {
+    setPublicSandboxAgencies([]);
+  }
+}
+
     } catch (err) {
       // Ignore before SQL migration
     }
