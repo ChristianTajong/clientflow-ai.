@@ -382,6 +382,8 @@ export default function App() {
     neighborhood: "",
     summary: "",
   });
+    });
+  const [listingPhotos, setListingPhotos] = useState([]);
   const [faqDraft, setFaqDraft] = useState({ question: "", answer: "" });
   const [contactDraft, setContactDraft] = useState({ name: "", email: "", message: "" });
 
