@@ -381,7 +381,7 @@ export default function App() {
     postalCode: "",
     neighborhood: "",
     summary: "",
-  });
+
     });
   const [listingPhotos, setListingPhotos] = useState([]);
   const [faqDraft, setFaqDraft] = useState({ question: "", answer: "" });
