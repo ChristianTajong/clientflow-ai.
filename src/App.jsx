@@ -544,7 +544,19 @@ if (requestedWidgetToken) {
         postalCode: l.postal_code || "",
         neighborhood: l.neighborhood || "",
         available: Boolean(l.available),
-        summary: l.summary || "",photoUrls: Array.isArray(l.photo_urls) ? l.photo_urls : [],
+        summary: l.summary || "",photoUrls: Array.isArray(l.photo_urls) ? l.photo_urls : [],JSX
+{lst.photoUrls?.length > 0 && (
+  <div className="grid grid-cols-2 gap-2 mt-2">
+    {lst.photoUrls.map((url, index) => (
+      <img
+        key={index}
+        src={url}
+        alt={`${lst.title} photo ${index + 1}`}
+        className="w-full h-32 object-cover rounded-lg"
+      />
+    ))}
+  </div>
+)}
       })),
       faqs: (faqsRes.data || []).map((f) => ({
         id: f.id,
