@@ -544,7 +544,7 @@ if (requestedWidgetToken) {
         postalCode: l.postal_code || "",
         neighborhood: l.neighborhood || "",
         available: Boolean(l.available),
-        summary: l.summary || "",
+        summary: l.summary || "",photoUrls: Array.isArray(l.photo_urls) ? l.photo_urls : [],
       })),
       faqs: (faqsRes.data || []).map((f) => ({
         id: f.id,
