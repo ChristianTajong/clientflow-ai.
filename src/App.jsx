@@ -2474,7 +2474,99 @@ if (requestedWidgetToken) {
                         onChange={(e) => setListingDraft({ ...listingDraft, summary: e.target.value })}
                         className="w-full border border-slate-300 rounded-lg px-3 py-2"
                       />
-                      <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold">
+                    
+<div className="space-y-3 rounded-xl border border-slate-200 p-3">
+  <label className="block font-semibold text-slate-700">
+    Property Photos (up to 8 · JPG, PNG or WEBP · max 5MB each)
+  </label>
+
+  <input
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+    multiple
+    onChange={(e) => {
+      const chosenFiles = Array.from(e.target.files || []);
+      const availableSlots = Math.max(0, 8 - listingPhotos.length);
+
+      const acceptedFiles = chosenFiles.filter((file) => {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+          showToast(`${file.name}: use JPG, PNG or WEBP.`);
+          return false;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          showToast(`${file.name}: maximum size is 5MB.`);
+          return false;
+        }
+        return true;
+      }).slice(0, availableSlots);
+
+      if (chosenFiles.length > availableSlots) {
+        showToast("A listing can have up to 8 photos.");
+      }
+
+      setListingPhotos((prev) => [
+        ...prev,
+        ...acceptedFiles.map((file, index) => ({
+          file,
+          preview: URL.createObjectURL(file),
+          isMain: prev.length === 0 && index === 0,
+        })),
+      ]);
+
+      e.target.value = "";
+    }}
+    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+  />
+
+  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    {listingPhotos.map((photo, index) => (
+      <div key={`${photo.file.name}-${index}`} className="rounded-lg border p-2 space-y-2">
+        <img
+          src={photo.preview}
+          alt={`Property photo ${index + 1}`}
+          className="w-full h-28 object-cover rounded-lg"
+        />
+
+        {photo.isMain && (
+          <p className="text-xs font-bold text-green-700">Main photo</p>
+        )}
+
+        <button
+          type="button"
+          onClick={() => {
+            setListingPhotos((prev) =>
+              prev.map((item, i) => ({
+                ...item,
+                isMain: i === index,
+              }))
+            );
+          }}
+          className="w-full text-xs rounded-lg bg-blue-50 text-blue-700 p-2"
+        >
+          Set as main
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            URL.revokeObjectURL(photo.preview);
+            setListingPhotos((prev) => {
+              const remaining = prev.filter((_, i) => i !== index);
+              if (photo.isMain && remaining.length > 0) {
+                remaining[0].isMain = true;
+              }
+              return remaining;
+            });
+          }}
+          className="w-full text-xs rounded-lg bg-red-50 text-red-700 p-2"
+        >
+          Remove
+        </button>
+      </div>
+    ))}
+  </div>
+</div>
+
                         + Add Listing
                       </button>
                     </form>
