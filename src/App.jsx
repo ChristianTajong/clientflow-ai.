@@ -2351,7 +2351,18 @@ if (requestedWidgetToken) {
                           <div className="text-xs text-slate-500">
                             {lst.listingType} · {lst.neighborhood ? `${lst.neighborhood}, ` : ""}{lst.city}, {lst.country} {lst.postalCode}
                           </div>
-                          <div className="text-xs text-slate-600">{lst.summary}</div>
+                          <div className="text-xs text-slate-600">{lst.summary}</div>{lst.photoUrls?.length > 0 && (
+  <div className="grid grid-cols-2 gap-2 mt-2">
+    {lst.photoUrls.map((url, index) => (
+      <img
+        key={index}
+        src={url}
+        alt={`${lst.title} photo ${index + 1}`}
+        className="w-full h-32 object-cover rounded-lg"
+      />
+    ))}
+  </div>
+)}
                         </div>
                       ))}
                     </div>
