@@ -544,7 +544,7 @@ if (requestedWidgetToken) {
         postalCode: l.postal_code || "",
         neighborhood: l.neighborhood || "",
         available: Boolean(l.available),
-                summary: l.summary || "",
+        summary: l.summary || "",
         photoUrls: Array.isArray(l.photo_urls) ? l.photo_urls : [],
       })),
       faqs: (faqsRes.data || []).map((f) => ({
@@ -2359,6 +2359,7 @@ if (requestedWidgetToken) {
                       onSubmit={async (e) => {
                         e.preventDefault();
                         if (!listingDraft.title.trim()) return;
+
                         const payload = {
                           agency_id: activeAgency.id,
                           title: listingDraft.title.trim(),
@@ -2373,20 +2374,77 @@ if (requestedWidgetToken) {
                           neighborhood: listingDraft.neighborhood,
                           available: true,
                           summary: listingDraft.summary.trim(),
+                          photo_urls: [],
                         };
 
                         let newId = `lst-${Date.now()}`;
+                        const uploadedPaths = [];
+                        let photoUrls = [];
+
                         if (supabase) {
-                          const { data, error } = await supabase
+                          const { data: inserted, error: insertError } = await supabase
                             .from("property_listings")
                             .insert(payload)
                             .select("id")
                             .single();
-                          if (error) {
-                            showToast(`Failed to save listing: ${error.message}`);
+
+                          if (insertError) {
+                            showToast(`Failed to save listing: ${insertError.message}`);
                             return;
                           }
-                          newId = data.id;
+                          newId = inserted.id;
+
+                          if (listingPhotos.length > 0) {
+                            const orderedPhotos = [
+                              ...listingPhotos.filter((photo) => photo.isMain),
+                              ...listingPhotos.filter((photo) => !photo.isMain),
+                            ];
+
+                            for (let i = 0; i < orderedPhotos.length; i += 1) {
+                              const photo = orderedPhotos[i];
+                              const extension = photo.file.name.split(".").pop()?.toLowerCase() || "jpg";
+                              const filePath = `${currentUser.id}/${newId}/${Date.now()}-${i}.${extension}`;
+                              const { error: uploadError } = await supabase.storage
+                                .from("listing-photos")
+                                .upload(filePath, photo.file, {
+                                  cacheControl: "3600",
+                                  upsert: false,
+                                  contentType: photo.file.type,
+                                });
+
+                              if (uploadError) {
+                                if (uploadedPaths.length > 0) {
+                                  await supabase.storage.from("listing-photos").remove(uploadedPaths);
+                                }
+                                await supabase.from("property_listings").delete().eq("id", newId);
+                                showToast(`Photo upload failed: ${uploadError.message}`);
+                                return;
+                              }
+
+                              uploadedPaths.push(filePath);
+                              const { data: publicData } = supabase.storage
+                                .from("listing-photos")
+                                .getPublicUrl(filePath);
+                              photoUrls.push(publicData.publicUrl);
+                            }
+
+                            const { error: photoSaveError } = await supabase
+                              .from("property_listings")
+                              .update({ photo_urls: photoUrls })
+                              .eq("id", newId);
+
+                            if (photoSaveError) {
+                              await supabase.storage.from("listing-photos").remove(uploadedPaths);
+                              await supabase.from("property_listings").delete().eq("id", newId);
+                              showToast(`Could not save listing photos: ${photoSaveError.message}`);
+                              return;
+                            }
+                          }
+                        } else {
+                          photoUrls = listingPhotos
+                            .slice()
+                            .sort((a, b) => Number(b.isMain) - Number(a.isMain))
+                            .map((photo) => photo.preview);
                         }
 
                         updateAgency(activeAgency.id, (b) => ({
@@ -2406,10 +2464,14 @@ if (requestedWidgetToken) {
                               neighborhood: payload.neighborhood,
                               available: true,
                               summary: payload.summary,
+                              photoUrls,
                             },
                             ...b.listings,
                           ],
                         }));
+
+                        listingPhotos.forEach((photo) => URL.revokeObjectURL(photo.preview));
+                        setListingPhotos([]);
                         setListingDraft({
                           title: "",
                           listingType: "Sale",
@@ -2423,147 +2485,7 @@ if (requestedWidgetToken) {
                           neighborhood: "",
                           summary: "",
                         });
-                        
-let newId = `lst-${Date.now()}`;
-let uploadedPhotoUrls = [];
-let uploadedPhotoPaths = [];
-
-if (supabase) {
-  const { data, error } = await supabase
-    .from("property_listings")
-    .insert(payload)
-    .select("id")
-    .single();
-
-  if (error) {
-    showToast(`Failed to save listing: ${error.message}`);
-    return;
-  }
-
-  newId = data.id;
-
-  if (listingPhotos.length > 0) {
-    if (!currentUser?.id) {
-      await supabase
-        .from("property_listings")
-        .delete()
-        .eq("id", newId);
-
-      showToast("Unable to identify your account. Please log in again.");
-      return;
-    }
-
-    const orderedPhotos = [...listingPhotos].sort(
-      (a, b) => Number(b.isMain) - Number(a.isMain)
-    );
-
-    for (let i = 0; i < orderedPhotos.length; i++) {
-      const photo = orderedPhotos[i];
-      const extension =
-        photo.file.type === "image/png" ? "png" :
-        photo.file.type === "image/webp" ? "webp" : "jpg";
-
-      const filePath =
-        `${currentUser.id}/${newId}/${Date.now()}-${i}.${extension}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("listing-photos")
-        .upload(filePath, photo.file, {
-          contentType: photo.file.type,
-          upsert: false,
-        });
-
-      if (uploadError) {
-        if (uploadedPhotoPaths.length > 0) {
-          await supabase.storage
-            .from("listing-photos")
-            .remove(uploadedPhotoPaths);
-        }
-
-        await supabase
-          .from("property_listings")
-          .delete()
-          .eq("id", newId);
-
-        showToast(`Photo upload failed: ${uploadError.message}`);
-        return;
-      }
-
-      uploadedPhotoPaths.push(filePath);
-
-      const { data: urlData } = supabase.storage
-        .from("listing-photos")
-        .getPublicUrl(filePath);
-
-      uploadedPhotoUrls.push(urlData.publicUrl);
-    }
-
-    const { error: photoSaveError } = await supabase
-      .from("property_listings")
-      .update({ photo_urls: uploadedPhotoUrls })
-      .eq("id", newId)
-      .eq("agency_id", activeAgency.id);
-
-    if (photoSaveError) {
-      await supabase.storage
-        .from("listing-photos")
-        .remove(uploadedPhotoPaths);
-
-      await supabase
-        .from("property_listings")
-        .delete()
-        .eq("id", newId);
-
-      showToast(`Unable to save photo details: ${photoSaveError.message}`);
-      return;
-    }
-  }
-}
-
-updateAgency(activeAgency.id, (b) => ({
-  ...b,
-  listings: [
-    {
-      id: newId,
-      title: payload.title,
-      listingType: payload.listing_type,
-      price: payload.price,
-      currency: payload.currency,
-      billingNote: payload.billing_note,
-      city: payload.city,
-      region: payload.region,
-      country: payload.country,
-      postalCode: payload.postal_code,
-      neighborhood: payload.neighborhood,
-      available: true,
-      summary: payload.summary,
-      photoUrls: supabase
-        ? uploadedPhotoUrls
-        : listingPhotos.map((photo) => photo.preview),
-    },
-    ...b.listings,
-  ],
-}));
-
-listingPhotos.forEach((photo) => URL.revokeObjectURL(photo.preview));
-setListingPhotos([]);
-
-setListingDraft({
-  title: "",
-  listingType: "Sale",
-  price: "",
-  currency: activeAgency.currency,
-  billingNote: "asking price",
-  city: activeAgency.city,
-  region: activeAgency.region,
-  country: activeAgency.country,
-  postalCode: "",
-  neighborhood: "",
-  summary: "",
-});
-
-showToast("Listing and photos saved successfully.");
-
+                        showToast("Listing and photos saved successfully.");
                       }}
                       className="space-y-2 pt-3 border-t border-slate-100 text-xs"
                     >
@@ -2719,6 +2641,10 @@ showToast("Listing and photos saved successfully.");
   </div>
 </div>
 
+                      <button
+                        type="submit"
+                        className="w-full rounded-lg bg-blue-600 px-4 py-3 font-bold text-white hover:bg-blue-700"
+                      >
                         + Add Listing
                       </button>
                     </form>
