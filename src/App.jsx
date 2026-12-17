@@ -1891,8 +1891,25 @@ data: {
                   value={signupForm.agencyName}
                   onChange={(e) => setSignupForm({ ...signupForm, agencyName: e.target.value })}
                   className="w-full border border-slate-300 rounded-xl px-3.5 py-2"
-                />
-                <div className="grid sm:grid-cols-2 gap-3">
+                /> <select
+  required
+  value={signupForm.businessType}
+  onChange={(e) =>
+    setSignupForm({ ...signupForm, businessType: e.target.value })
+  }
+  className="w-full border border-slate-300 rounded-xl px-3.5 py-2"
+>
+  <option value="real_estate">Real Estate</option>
+  <option value="hotel">Hotels & Hospitality</option>
+  <option value="restaurant">Restaurants & Cafés</option>
+  <option value="salon">Salons & Spas</option>
+  <option value="retail">Retail & Shops</option>
+  <option value="healthcare">Clinics & Healthcare</option>
+  <option value="travel">Travel Agencies</option>
+  <option value="automotive">Car Dealerships</option>
+  <option value="other">Other Businesses</option>
+</select>
+                <div className="grid sm:grid-cols-2 gap-3"> 
                   <input
                     required
                     type="text"
