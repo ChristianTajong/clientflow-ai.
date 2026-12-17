@@ -974,20 +974,19 @@ if (requestedWidgetToken) {
         password,
         options: {
           emailRedirectTo: window.location.origin,
-          data: {
-            full_name: ownerName,
-            role: "agency_owner",
-            agency_name: agencyName,
-            country: signupForm.country,
-            currency: signupForm.currency,
-            primary_language: signupForm.primaryLanguage,
-            website: signupForm.website.trim(),
-            plan_id: signupForm.planId,
-            public_widget_token: widgetToken,
-          },
-        },
-      });
-
+          
+data: {
+  full_name: ownerName,
+  role: "agency_owner",
+  business_type: signupForm.businessType,
+  agency_name: agencyName,
+  country: signupForm.country,
+  currency: signupForm.currency,
+  primary_language: signupForm.primaryLanguage,
+  website: signupForm.website.trim(),
+  plan_id: signupForm.planId,
+  public_widget_token: widgetToken,
+},
       if (signUpErr) {
         setAuthError(signUpErr.message);
         setAuthBusy(false);
