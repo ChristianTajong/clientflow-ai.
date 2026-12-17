@@ -379,21 +379,7 @@ export default function App() {
         .select("*")
         .order("price_monthly", { ascending: true });
 
-      if (dbPlans && dbPlans.length > 0) {
-        setPlans(
-          dbPlans.map((p) => ({
-            id: p.id,
-            name: p.name,
-            priceMonthly: Number(p.price_monthly),
-            monthlyMessages: Number(p.monthly_messages),
-            badge: p.badge || p.name,
-            popular: Boolean(p.popular),
-            checkoutUrl: p.id === "starter" ? SELAR_STARTER_URL : p.checkout_url || null,
-            description: p.description || "",
-            features: Array.isArray(p.features) ? p.features : [],
-          }))
-        );
-      }
+      
 setPublicSandboxAgen
       
 const params = new URLSearchParams(window.location.search);
