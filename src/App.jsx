@@ -75,6 +75,29 @@ const SELAR_STARTER_URL = "https://selar.com/52yq20j52k";
 
 const INITIAL_PLANS = [
   {
+    id: "lifetime",
+    name: "LIFETIME ACCESS",
+    price: 150,
+    currency: "USD",
+    messageLimit: 10000,
+    badge: "One-Time Payment",
+    checkoutUrl: "https://selar.com/715z9414e7",
+    description:
+      "Get permanent access to CLIENTFLOW AI and build your business with a 24/7 AI assistant.",
+    features: [
+      "One-time payment of $150 — no monthly subscription",
+      "10,000 AI assistant messages",
+      "AI assistant for multiple business types",
+      "Products, services, listings and FAQs management",
+      "Customer enquiries and lead management",
+      "Conversation management and human handover",
+      "Website chat widget and embed code",
+      "Multi-language and multi-currency support",
+      "Business dashboard and account access",
+    ],
+  },
+];
+  {
     id: "starter",
     name: "STARTER",
     priceMonthly: 39,
