@@ -216,20 +216,28 @@ const DEMO_AGENCIES = [
 
 const MARKETING_FAQS = [
   {
-    q: "Can real estate companies in Africa, Europe, the Middle East, Asia, and the Americas all use CLIENTFLOW AI?",
-    a: "Yes. Registration, property listings, international phone numbers, time zones, currencies, and customer enquiries are global—with no single-country restriction.",
+    q: "What types of businesses can use CLIENTFLOW AI?",
+    a: "CLIENTFLOW AI supports real estate agencies, hotels, restaurants, cafés, salons, spas, retail shops, clinics, healthcare providers, travel agencies, car dealerships, and many other businesses.",
   },
   {
-    q: "How does multi-currency and multi-language support work?",
-    a: "Each agency selects its preferred currency (such as XAF, NGN, GHS, ZAR, USD, CAD, GBP, EUR, AED, or AUD) and supported languages (such as English, French, Spanish, Portuguese, and Arabic). Property prices display in the agency's chosen currency, and the AI replies in the visitor's selected language using only that agency's approved data.",
+    q: "How does the AI assistant work?",
+    a: "Each business gets its own AI assistant that helps answer customer questions, explain products and services, capture enquiries, and connect customers with staff.",
   },
   {
-    q: "Does the AI ever confirm a viewing or mark a payment/order as completed automatically?",
-    a: "No. Viewing, consultation, and enquiry requests are stored as pending requests until a staff member reviews and confirms or declines them.",
+    q: "Does CLIENTFLOW AI support multiple currencies and languages?",
+    a: "Yes. Businesses can configure their preferred currency, country, time zone, and supported languages. The assistant responds using the business's approved information.",
   },
   {
-    q: "How does CLIENTFLOW AI handle billing and subscriptions?",
-    a: "Plans include STARTER ($39/mo), PROFESSIONAL ($79/mo), and BUSINESS PLUS ($149/mo). Super Admins can edit plan prices/limits and manually activate or suspend accounts after payment verification.",
+    q: "Can businesses manage their customers?",
+    a: "Yes. Businesses can manage enquiries, leads, conversations, bookings, and customer requests through their own dashboard.",
+  },
+  {
+    q: "Does the AI automatically confirm bookings or payments?",
+    a: "No. Important bookings, appointments, orders, and payment-related decisions remain subject to staff review and confirmation.",
+  },
+  {
+    q: "How much does CLIENTFLOW AI cost?",
+    a: "CLIENTFLOW AI offers Lifetime Access for a one-time payment of $150 USD. There is no monthly subscription.",
   },
 ];
 
