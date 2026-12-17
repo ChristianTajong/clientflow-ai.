@@ -97,51 +97,7 @@ const INITIAL_PLANS = [
     ],
   },
 ];
-  {
-    id: "starter",
-    name: "STARTER",
-    priceMonthly: 39,
-    monthlyMessages: 1500,
-    badge: "Starter Plan",
-    checkoutUrl: SELAR_STARTER_URL,
-    description: "Essential 24/7 AI property enquiry, viewing intake, and multi-language chat for local agencies.",
-    features: [
-      "1,500 AI assistant messages/month",
-      "Multi-currency listings & international addresses",
-      "Viewing & consultation request capture",
-      "Embeddable website chat widget",
-    ],
-  },
-  {
-    id: "professional",
-    name: "PROFESSIONAL",
-    priceMonthly: 79,
-    monthlyMessages: 6000,
-    badge: "Most Popular",
-    popular: true,
-    description: "Built for active real estate teams managing buyers, renters, sellers, and human handovers.",
-    features: [
-      "6,000 AI assistant messages/month",
-      "Multi-language assistant responses",
-      "Human handover escalation alerts",
-      "Lead CRM, conversations & viewing workflows",
-    ],
-  },
-  {
-    id: "business_plus",
-    name: "BUSINESS PLUS",
-    priceMonthly: 149,
-    monthlyMessages: 25000,
-    badge: "Global Scale",
-    description: "Designed for multi-branch brokerages and high-volume international real estate portfolios.",
-    features: [
-      "25,000 AI assistant messages/month",
-      "Unlimited listings, FAQs & global regions",
-      "Selar webhook & CRM readiness",
-      "Priority onboarding & support",
-    ],
-  },
-];
+  
 
 function formatMoney(amount, currencyCode = "USD") {
   const num = Number(amount) || 0;
