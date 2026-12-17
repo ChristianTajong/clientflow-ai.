@@ -1014,21 +1014,24 @@ data: {
       if (!agencyRow) {
         const { data: insertedAg, error: insErr } = await supabase
           .from("agencies")
-          .insert({
-            owner_id: userId,
-            owner_name: ownerName,
-            owner_email: email,
-            public_widget_token: widgetToken,
-            name: agencyName,
-            country: signupForm.country,
-            time_zone: TIMEZONES[0],
-            currency: signupForm.currency,
-            primary_language: signupForm.primaryLanguage,
-            supported_languages: Array.from(new Set([signupForm.primaryLanguage, "English"])),
-            website: signupForm.website.trim(),
-            plan_id: signupForm.planId,
-            subscription_status: "pending_activation",
-          })
+          .insert{
+  owner_id: userId,
+  owner_name: ownerName,
+  owner_email: email,
+  public_widget_token: widgetToken,
+  name: agencyName,
+  business_type: signupForm.businessType,
+  country: signupForm.country,
+  time_zone: TIMEZONES[0],
+  currency: signupForm.currency,
+  primary_language: signupForm.primaryLanguage,
+  supported_languages: Array.from(
+    new Set([signupForm.primaryLanguage, "English"])
+  ),
+  website: signupForm.website.trim(),
+  plan_id: signupForm.planId,
+  subscription_status: "pending_activation",
+}
           .select("*")
           .single();
 
