@@ -309,17 +309,18 @@ export default function App() {
   const [openFaq, setOpenFaq] = useState(0);
   const [toast, setToast] = useState(null);
 
-  const [signupForm, setSignupForm] = useState({
-    agencyName: "",
-    ownerName: "",
-    email: "",
-    password: "",
-    country: "Cameroon",
-    currency: "XAF",
-    primaryLanguage: "French",
-    website: "",
-    planId: "starter",
-  });
+  const const [signupForm, setSignupForm] = useState({
+  agencyName: "",
+  ownerName: "",
+  email: "",
+  password: "",
+  businessType: "real_estate",
+  country: "Cameroon",
+  currency: "XAF",
+  primaryLanguage: "French",
+  website: "",
+  planId: "lifetime",
+});
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [resetEmail, setResetEmail] = useState("");
