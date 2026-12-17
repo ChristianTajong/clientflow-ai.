@@ -309,7 +309,7 @@ export default function App() {
   const [openFaq, setOpenFaq] = useState(0);
   const [toast, setToast] = useState(null);
 
-  const const [signupForm, setSignupForm] = useState({
+ const [signupForm, setSignupForm] = useState({
   agencyName: "",
   ownerName: "",
   email: "",
