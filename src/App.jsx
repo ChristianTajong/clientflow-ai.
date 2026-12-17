@@ -71,19 +71,18 @@ const TIMEZONES = [
   "Australia/Sydney (AEST/AEDT)",
 ];
 
-const SELAR_STARTER_URL = "https://selar.com/52yq20j52k";
+const SELAR_LIFETIME_URL = "https://selar.com/715z9414e7";
+const SELAR_STARTER_URL = SELAR_LIFETIME_URL;
 
 const INITIAL_PLANS = [
   {
     id: "lifetime",
     name: "LIFETIME ACCESS",
-    price: 150,
-    currency: "USD",
-    messageLimit: 10000,
+    priceMonthly: 150,
+    monthlyMessages: 10000,
     badge: "One-Time Payment",
-    checkoutUrl: "https://selar.com/715z9414e7",
-    description:
-      "Get permanent access to CLIENTFLOW AI and build your business with a 24/7 AI assistant.",
+    checkoutUrl: SELAR_LIFETIME_URL,
+    description: "Get permanent access to CLIENTFLOW AI and build your business with a 24/7 AI assistant.",
     features: [
       "One-time payment of $150 — no monthly subscription",
       "10,000 AI assistant messages",
@@ -97,7 +96,6 @@ const INITIAL_PLANS = [
     ],
   },
 ];
-  
 
 function formatMoney(amount, currencyCode = "USD") {
   const num = Number(amount) || 0;
@@ -270,6 +268,7 @@ function mapDbAgency(row, extras = {}) {
     ownerEmail: row.owner_email || "",
     publicWidgetToken: row.public_widget_token || "",
     name: row.name || "",
+    businessType: row.business_type || "real_estate",
     country: row.country || "Cameroon",
     city: row.city || "",
     region: row.region || "",
@@ -287,7 +286,7 @@ function mapDbAgency(row, extras = {}) {
     enquiryPolicy: row.enquiry_policy || "All enquiries are reviewed by our team.",
     aiInstructions: row.ai_instructions || "",
     brandColor: row.brand_color || "#2563EB",
-    planId: row.plan_id || "starter",
+    planId: row.plan_id || "lifetime",
     subscriptionStatus: row.subscription_status || "pending_activation",
     messagesUsed: Number(row.messages_used) || 0,
     createdAt: row.created_at,
@@ -317,18 +316,18 @@ export default function App() {
   const [openFaq, setOpenFaq] = useState(0);
   const [toast, setToast] = useState(null);
 
- const [signupForm, setSignupForm] = useState({
-  agencyName: "",
-  ownerName: "",
-  email: "",
-  password: "",
-  businessType: "real_estate",
-  country: "Cameroon",
-  currency: "XAF",
-  primaryLanguage: "French",
-  website: "",
-  planId: "lifetime",
-});
+  const [signupForm, setSignupForm] = useState({
+    agencyName: "",
+    ownerName: "",
+    email: "",
+    password: "",
+    country: "Cameroon",
+    currency: "XAF",
+    primaryLanguage: "French",
+    website: "",
+    planId: "lifetime",
+    businessType: "real_estate",
+  });
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [resetEmail, setResetEmail] = useState("");
@@ -343,7 +342,7 @@ export default function App() {
   const [widgetMessages, setWidgetMessages] = useState([
     {
       sender: "ai",
-      text: "Hello! Welcome to CLIENTFLOW AI. Ask about property listings, pricing, opening hours, or request a viewing.",
+      text: "Hello! Welcome to CLIENTFLOW AI. Ask about products, services, pricing, opening hours, or make an enquiry.",
     },
   ]);
   const [viewingForm, setViewingForm] = useState({
@@ -386,9 +385,25 @@ export default function App() {
       const { data: dbPlans } = await supabase
         .from("subscription_plans")
         .select("*")
-        .order("price_monthly", { ascending: true });
+        .eq("is_active", true)
+        .order("price", { ascending: true });
 
-      
+      if (dbPlans && dbPlans.length > 0) {
+        setPlans(
+          dbPlans.map((p) => ({
+            id: p.id,
+            name: p.name,
+            priceMonthly: Number(p.price),
+            monthlyMessages: Number(p.message_limit),
+            currency: p.currency || "USD",
+            badge: p.badge || "One-Time Payment",
+            popular: false,
+            checkoutUrl: p.selar_url || SELAR_LIFETIME_URL,
+            description: p.description || "",
+            features: Array.isArray(p.features) ? p.features : [],
+          }))
+        );
+      }
 setPublicSandboxAgen
       
 const params = new URLSearchParams(window.location.search);
@@ -407,6 +422,7 @@ if (requestedWidgetToken) {
       id: a.id,
       publicWidgetToken: a.public_widget_token,
       name: a.name,
+      businessType: a.business_type || "real_estate",
       country: a.country,
       city: a.city || "",
       region: a.region || "",
@@ -722,12 +738,16 @@ if (requestedWidgetToken) {
       q.includes("loyer") ||
       q.includes("listing") ||
       q.includes("property") ||
+      q.includes("product") ||
+      q.includes("service") ||
+      q.includes("menu") ||
+      q.includes("room") ||
       q.includes("bien")
     ) {
       if (!ag.listings || !ag.listings.length) {
         return lang === "French"
-          ? `Aucun bien n'est encore publié pour ${ag.name}. Je peux transmettre votre demande à un agent.`
-          : `No properties are published yet for ${ag.name}. I can pass your enquiry to an agent.`;
+          ? `Aucune offre n'est encore publiée pour ${ag.name}. Je peux transmettre votre demande à un membre de l'équipe.`
+          : `No products, services, or listings are published yet for ${ag.name}. I can pass your enquiry to a team member.`;
       }
       const list = ag.listings
         .map(
@@ -738,12 +758,12 @@ if (requestedWidgetToken) {
         )
         .join(" · ");
       if (lang === "French") {
-        return `Voici nos annonces approuvées chez ${ag.name} : ${list}.`;
+        return `Voici les offres approuvées chez ${ag.name} : ${list}.`;
       }
       if (lang === "Spanish") {
-        return `Estas son las propiedades aprobadas en ${ag.name}: ${list}.`;
+        return `Estas son las ofertas aprobadas de ${ag.name}: ${list}.`;
       }
-      return `Here are the approved listings for ${ag.name}: ${list}.`;
+      return `Here are the approved products, services, and listings for ${ag.name}: ${list}.`;
     }
 
     if (q.includes("hour") || q.includes("heure") || q.includes("hora") || q.includes("open")) {
@@ -982,19 +1002,21 @@ if (requestedWidgetToken) {
         password,
         options: {
           emailRedirectTo: window.location.origin,
-          
-data: {
-  full_name: ownerName,
-  role: "agency_owner",
-  business_type: signupForm.businessType,
-  agency_name: agencyName,
-  country: signupForm.country,
-  currency: signupForm.currency,
-  primary_language: signupForm.primaryLanguage,
-  website: signupForm.website.trim(),
-  plan_id: signupForm.planId,
-  public_widget_token: widgetToken,
-},
+          data: {
+            full_name: ownerName,
+            role: "agency_owner",
+            business_type: signupForm.businessType,
+            agency_name: agencyName,
+            country: signupForm.country,
+            currency: signupForm.currency,
+            primary_language: signupForm.primaryLanguage,
+            website: signupForm.website.trim(),
+            plan_id: signupForm.planId,
+            public_widget_token: widgetToken,
+          },
+        },
+      });
+
       if (signUpErr) {
         setAuthError(signUpErr.message);
         setAuthBusy(false);
@@ -1022,24 +1044,22 @@ data: {
       if (!agencyRow) {
         const { data: insertedAg, error: insErr } = await supabase
           .from("agencies")
-          .insert{
-  owner_id: userId,
-  owner_name: ownerName,
-  owner_email: email,
-  public_widget_token: widgetToken,
-  name: agencyName,
-  business_type: signupForm.businessType,
-  country: signupForm.country,
-  time_zone: TIMEZONES[0],
-  currency: signupForm.currency,
-  primary_language: signupForm.primaryLanguage,
-  supported_languages: Array.from(
-    new Set([signupForm.primaryLanguage, "English"])
-  ),
-  website: signupForm.website.trim(),
-  plan_id: signupForm.planId,
-  subscription_status: "pending_activation",
-}
+          .insert({
+            owner_id: userId,
+            owner_name: ownerName,
+            owner_email: email,
+            public_widget_token: widgetToken,
+            name: agencyName,
+            business_type: signupForm.businessType,
+            country: signupForm.country,
+            time_zone: TIMEZONES[0],
+            currency: signupForm.currency,
+            primary_language: signupForm.primaryLanguage,
+            supported_languages: Array.from(new Set([signupForm.primaryLanguage, "English"])),
+            website: signupForm.website.trim(),
+            plan_id: signupForm.planId,
+            subscription_status: "pending_activation",
+          })
           .select("*")
           .single();
 
@@ -1317,13 +1337,13 @@ data: {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-7 space-y-5">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-sky-400/30 text-sky-200 text-xs font-semibold">
-                  <span>Global Real Estate AI · USA, Canada, UK &amp; Europe, Africa, Asia, Australia &amp; Middle East</span>
+                  <span>Global Business AI · USA, Canada, UK &amp; Europe, Africa, Asia, Australia &amp; Middle East</span>
                 </div>
                 <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-                  Your 24/7 AI Business Assistant for Real Estate Worldwide
+                  Your 24/7 AI Business Assistant for Businesses Worldwide
                 </h1>
                 <p className="text-base sm:text-lg text-slate-200 max-w-2xl leading-relaxed">
-                  <strong>CLIENTFLOW AI</strong> powers property enquiries, multi-currency listings (<code>XAF</code>, <code>NGN</code>, <code>GHS</code>, <code>ZAR</code>, <code>USD</code>, <code>CAD</code>, <code>GBP</code>, <code>EUR</code>, <code>AED</code>, <code>AUD</code>), multi-language chat, international leads, and viewing requests for real estate companies everywhere.
+                  <strong>CLIENTFLOW AI</strong> powers customer enquiries, products and services (<code>XAF</code>, <code>NGN</code>, <code>GHS</code>, <code>ZAR</code>, <code>USD</code>, <code>CAD</code>, <code>GBP</code>, <code>EUR</code>, <code>AED</code>, <code>AUD</code>), multi-language chat, international leads, and viewing requests for businesses worldwide.
                 </p>
                 <div className="flex flex-wrap gap-3 pt-1">
                   <button
@@ -1386,7 +1406,7 @@ data: {
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       <select
-                        aria-label="Choose real estate agency"
+                        aria-label="Choose business"
                         value={activeAgency?.id || ""}
                         onChange={(e) => handleSelectWidgetAgency(e.target.value)}
                         className="bg-slate-800 text-white rounded-lg px-2.5 py-1.5 border border-slate-700"
@@ -1549,8 +1569,8 @@ data: {
           <section id="global-support" className="py-14 bg-white border-b border-slate-200">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-blue-600">Borderless Real Estate SaaS</div>
-                <h2 className="text-3xl font-bold text-slate-950 mt-1">Built for Real Estate Markets Worldwide</h2>
+                <div className="text-xs font-bold uppercase tracking-wider text-blue-600">Borderless Business AI</div>
+                <h2 className="text-3xl font-bold text-slate-950 mt-1">Built for Businesses Worldwide</h2>
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
                 {[
@@ -1571,7 +1591,7 @@ data: {
           <section id="features" className="py-16 max-w-7xl mx-auto px-4 sm:px-6">
             <div className="grid md:grid-cols-3 gap-6">
               {[
-                { title: "Per-Agency Currency & Pricing", desc: "Enter property and advisory prices in your agency's chosen currency without forcing USD conversions." },
+                { title: "Per-Agency Currency & Pricing", desc: "Enter product, service, or property prices in your business's chosen currency without forcing USD conversions." },
                 { title: "Multi-Language AI Responses", desc: "Communicate with global prospects in English, French, Spanish, Portuguese, Arabic, and more." },
                 { title: "Strict Tenant Isolation & Guardrails", desc: "Each agency has isolated data protected by PostgreSQL Row Level Security and grounded strictly in approved listings." },
               ].map((f, i) => (
@@ -1588,7 +1608,7 @@ data: {
               {[
                 { step: "Step 1", title: "Register & Set Locale", desc: "Choose any country, currency, primary/supported languages, time zone, hours, and international address." },
                 { step: "Step 2", title: "Subscribe & Activate", desc: "Complete your Starter checkout via Selar so Super Admin can verify payment and activate your agency." },
-                { step: "Step 3", title: "Manage Listings & Leads", desc: "Log in anytime from any browser to manage property listings, FAQs, viewing requests, and customer chats." },
+                { step: "Step 3", title: "Manage Listings & Leads", desc: "Log in anytime from any browser to manage products, services, listings, FAQs, bookings, enquiries, and customer chats." },
               ].map((s, i) => (
                 <div key={i} className="p-6 rounded-2xl bg-slate-50 border border-slate-200">
                   <div className="text-xs font-bold text-blue-600 uppercase">{s.step}</div>
@@ -1602,8 +1622,8 @@ data: {
           <section id="pricing" className="py-16 bg-slate-950 text-white">
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
               <div className="text-center max-w-2xl mx-auto mb-10">
-                <div className="text-xs font-bold uppercase tracking-wider text-sky-400">Subscription Plans</div>
-                <h2 className="text-3xl font-bold mt-1">Simple Plans for Real Estate Teams</h2>
+                <div className="text-xs font-bold uppercase tracking-wider text-sky-400">Lifetime Access</div>
+                <h2 className="text-3xl font-bold mt-1">One-Time Lifetime Access for Every Business</h2>
               </div>
               <div className="grid md:grid-cols-3 gap-6">
                 {plans.map((p) => (
@@ -1618,7 +1638,7 @@ data: {
                       <h3 className="text-xl font-bold mt-2">{p.name}</h3>
                       <div className="mt-2 flex items-baseline gap-1">
                         <span className="text-4xl font-extrabold">${p.priceMonthly}</span>
-                        <span className="text-sm opacity-80">/month</span>
+                        <span className="text-sm opacity-80">one-time</span>
                       </div>
                       <p className="text-xs opacity-90 mt-2">{p.description}</p>
                       <ul className="mt-4 space-y-2 text-sm">
@@ -1627,16 +1647,16 @@ data: {
                         ))}
                       </ul>
                     </div>
-                    {p.id === "starter" ? (
+                    {p.id === "lifetime" ? (
                       <a
-                        href={SELAR_STARTER_URL}
+                        href={SELAR_LIFETIME_URL}
                         target="_top"
                         rel="noopener noreferrer"
                         className={`mt-6 block text-center w-full py-2.5 rounded-xl text-sm font-semibold ${
                           p.popular ? "bg-white text-blue-700" : "bg-blue-600 hover:bg-blue-500 text-white"
                         }`}
                       >
-                        Subscribe
+                        Get Lifetime Access
                       </a>
                     ) : (
                       <button
@@ -1716,7 +1736,7 @@ data: {
                 <textarea
                   required
                   rows={3}
-                  placeholder="How can we help your real estate business?"
+                  placeholder="How can we help your business?"
                   value={contactDraft.message}
                   onChange={(e) => setContactDraft({ ...contactDraft, message: e.target.value })}
                   className="w-full border border-slate-300 rounded-xl px-3.5 py-2"
@@ -1895,33 +1915,32 @@ data: {
                 <input
                   required
                   type="text"
-                  placeholder="Agency / Brokerage Name *"
+                  placeholder="Business Name *"
                   value={signupForm.agencyName}
                   onChange={(e) => setSignupForm({ ...signupForm, agencyName: e.target.value })}
                   className="w-full border border-slate-300 rounded-xl px-3.5 py-2"
-                /> <select
-  required
-  value={signupForm.businessType}
-  onChange={(e) =>
-    setSignupForm({ ...signupForm, businessType: e.target.value })
-  }
-  className="w-full border border-slate-300 rounded-xl px-3.5 py-2"
->
-  <option value="real_estate">Real Estate</option>
-  <option value="hotel">Hotels & Hospitality</option>
-  <option value="restaurant">Restaurants & Cafés</option>
-  <option value="salon">Salons & Spas</option>
-  <option value="retail">Retail & Shops</option>
-  <option value="healthcare">Clinics & Healthcare</option>
-  <option value="travel">Travel Agencies</option>
-  <option value="automotive">Car Dealerships</option>
-  <option value="other">Other Businesses</option>
-</select>
-                <div className="grid sm:grid-cols-2 gap-3"> 
+                />
+                <select
+                  required
+                  value={signupForm.businessType}
+                  onChange={(e) => setSignupForm({ ...signupForm, businessType: e.target.value })}
+                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2"
+                >
+                  <option value="real_estate">Real Estate</option>
+                  <option value="hotel">Hotels &amp; Hospitality</option>
+                  <option value="restaurant">Restaurants &amp; Cafés</option>
+                  <option value="salon">Salons &amp; Spas</option>
+                  <option value="retail">Retail &amp; Shops</option>
+                  <option value="healthcare">Clinics &amp; Healthcare</option>
+                  <option value="travel">Travel Agencies</option>
+                  <option value="automotive">Car Dealerships</option>
+                  <option value="other">Other Businesses</option>
+                </select>
+                <div className="grid sm:grid-cols-2 gap-3">
                   <input
                     required
                     type="text"
-                    placeholder="Owner / Agent Name *"
+                    placeholder="Owner / Business Manager Name *"
                     value={signupForm.ownerName}
                     onChange={(e) => setSignupForm({ ...signupForm, ownerName: e.target.value })}
                     className="border border-slate-300 rounded-xl px-3.5 py-2"
@@ -1994,7 +2013,7 @@ data: {
                   >
                     {plans.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name} — ${p.priceMonthly}/month
+                        {p.name} — ${p.priceMonthly} one-time
                       </option>
                     ))}
                   </select>
@@ -2006,11 +2025,11 @@ data: {
                   onChange={(e) => setSignupForm({ ...signupForm, website: e.target.value })}
                   className="w-full border border-slate-300 rounded-xl px-3.5 py-2"
                 />
-                {signupForm.planId === "starter" && (
+                {signupForm.planId === "lifetime" && (
                   <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-slate-700 space-y-1">
-                    <div className="font-semibold text-blue-900">Selected Plan: STARTER ($39/month)</div>
+                    <div className="font-semibold text-blue-900">Selected Plan: LIFETIME ACCESS ($150 one-time)</div>
                     <div>
-                      Your agency details will be saved permanently with <strong>pending_activation</strong> status. Complete your Starter payment on Selar so Super Admin can verify and activate your account.
+                      Your business details will be saved permanently with <strong>pending_activation</strong> status. Complete your one-time Lifetime Access payment on Selar so Super Admin can verify and activate your account.
                     </div>
                   </div>
                 )}
@@ -2131,14 +2150,14 @@ data: {
                   onChange={(e) => updateAgency(activeAgency.id, (b) => ({ ...b, aiInstructions: e.target.value }))}
                   className="w-full border border-slate-300 rounded-xl px-3 py-2"
                 />
-                {activeAgency.planId === "starter" && (
+                {activeAgency.planId === "lifetime" && (
                   <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 space-y-2.5">
                     <div className="font-bold text-slate-900 text-sm">Complete Starter Plan Purchase on Selar</div>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Your agency details are saved permanently. Click below to complete your Starter Plan checkout on Selar. Once payment is verified, Super Admin will activate your account.
                     </p>
                     <a
-                      href={SELAR_STARTER_URL}
+                      href={SELAR_LIFETIME_URL}
                       target="_top"
                       rel="noopener noreferrer"
                       className="block text-center w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-xs"
@@ -2202,9 +2221,9 @@ data: {
                 Signed in as {currentUser.email} · Languages: {activeAgency.supportedLanguages.join(", ")} · Token: <code>{activeAgency.publicWidgetToken}</code>
               </p>
             </div>
-            {activeAgency.subscriptionStatus !== "active" && activeAgency.planId === "starter" && (
+            {activeAgency.subscriptionStatus !== "active" && activeAgency.planId === "lifetime" && (
               <a
-                href={SELAR_STARTER_URL}
+                href={SELAR_LIFETIME_URL}
                 target="_top"
                 rel="noopener noreferrer"
                 className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold text-center shrink-0"
@@ -2238,7 +2257,7 @@ data: {
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 {activeAgency.subscriptionStatus === "pending_activation" && (
                   <a
-                    href={SELAR_STARTER_URL}
+                    href={SELAR_LIFETIME_URL}
                     target="_top"
                     rel="noopener noreferrer"
                     className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
@@ -2276,8 +2295,8 @@ data: {
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {[
                   { id: "overview", label: "Overview" },
-                  { id: "listings_faq", label: `Listings & FAQs (${activeAgency.listings.length})` },
-                  { id: "viewings", label: `Viewing & Enquiry Requests (${activeAgency.viewingRequests.length})` },
+                  { id: "listings_faq", label: `Products, Services & FAQs (${activeAgency.listings.length})` },
+                  { id: "viewings", label: `Bookings & Enquiries (${activeAgency.viewingRequests.length})` },
                   { id: "conversations", label: `Conversations (${activeAgency.conversations.length})` },
                   { id: "leads", label: `Leads & Customers (${activeAgency.leads.length})` },
                   { id: "settings", label: "Locale, Currency & AI Settings" },
@@ -2320,7 +2339,7 @@ data: {
               {ownerTab === "listings_faq" && (
                 <div className="grid lg:grid-cols-2 gap-6">
                   <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
-                    <h3 className="font-bold text-lg">Property Listings &amp; Advisory Services</h3>
+                    <h3 className="font-bold text-lg">Products, Services &amp; Listings</h3>
                     <div className="space-y-2.5">
                       {activeAgency.listings.map((lst) => (
                         <div key={lst.id} className="p-3.5 rounded-xl border border-slate-200 text-sm space-y-1">
@@ -2356,7 +2375,12 @@ data: {
                         const payload = {
                           agency_id: activeAgency.id,
                           title: listingDraft.title.trim(),
-                          listing_type: listingDraft.listingType,
+                          listing_type:
+                            activeAgency.businessType === "real_estate"
+                              ? listingDraft.listingType
+                              : ["Product", "Service", "Package", "Menu Item", "Room", "Appointment", "Other"].includes(listingDraft.listingType)
+                                ? listingDraft.listingType
+                                : "Product",
                           price: Number(listingDraft.price) || 0,
                           currency: listingDraft.currency || activeAgency.currency,
                           billing_note: listingDraft.billingNote,
@@ -2485,20 +2509,32 @@ data: {
                       <input
                         required
                         type="text"
-                        placeholder="Property or service title *"
+                        placeholder="Product, service, or listing name *"
                         value={listingDraft.title}
                         onChange={(e) => setListingDraft({ ...listingDraft, title: e.target.value })}
                         className="w-full border border-slate-300 rounded-lg px-3 py-2"
                       />
                       <div className="grid grid-cols-3 gap-2">
                         <select
-                          value={listingDraft.listingType}
+                          value={
+                            activeAgency.businessType === "real_estate" ||
+                            ["Product", "Service", "Package", "Menu Item", "Room", "Appointment", "Other"].includes(listingDraft.listingType)
+                              ? listingDraft.listingType
+                              : "Product"
+                          }
                           onChange={(e) => setListingDraft({ ...listingDraft, listingType: e.target.value })}
                           className="border border-slate-300 rounded-lg px-2 py-2"
                         >
                           <option value="Sale">Sale</option>
                           <option value="Rental">Rental</option>
-                          <option value="Valuation/Advisory">Valuation/Advisory</option>
+                          <option value="Valuation/Advisory">Valuation / Advisory</option>
+                          <option value="Product">Product</option>
+                          <option value="Service">Service</option>
+                          <option value="Package">Package</option>
+                          <option value="Menu Item">Menu Item</option>
+                          <option value="Room">Room</option>
+                          <option value="Appointment">Appointment</option>
+                          <option value="Other">Other</option>
                         </select>
                         <input
                           required
@@ -2707,7 +2743,7 @@ data: {
 
               {ownerTab === "viewings" && (
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
-                  <h3 className="font-bold text-lg">Viewing, Consultation &amp; Enquiry Requests</h3>
+                  <h3 className="font-bold text-lg">Bookings, Appointments &amp; Enquiry Requests</h3>
                   {activeAgency.viewingRequests.length === 0 ? (
                     <p className="text-sm text-slate-500">No viewing requests yet.</p>
                   ) : (
@@ -3138,7 +3174,7 @@ data: {
                 <div key={p.id} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
                   <div className="font-bold text-lg">{p.name}</div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">Monthly Price (USD)</label>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">One-Time Price (USD)</label>
                     <input
                       type="number"
                       value={p.priceMonthly}
@@ -3150,7 +3186,7 @@ data: {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">Monthly Message Limit</label>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Lifetime Message Allowance</label>
                     <input
                       type="number"
                       value={p.monthlyMessages}
@@ -3168,8 +3204,9 @@ data: {
                         const { error } = await supabase
                           .from("subscription_plans")
                           .update({
-                            price_monthly: p.priceMonthly,
-                            monthly_messages: p.monthlyMessages,
+                            price: p.priceMonthly,
+                            currency: "USD",
+                            message_limit: p.monthlyMessages,
                           })
                           .eq("id", p.id);
                         if (error) {
@@ -3192,7 +3229,7 @@ data: {
             <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-2 text-sm text-slate-700">
               <h3 className="font-bold text-lg text-slate-950">Selar Payment Verification &amp; RLS Security</h3>
               <p>
-                Customers complete Starter Plan payments on Selar (<code>{SELAR_STARTER_URL}</code>). Super Admin verifies payment and activates the agency directly in PostgreSQL, protected by Supabase Row Level Security.
+                Customers complete the one-time Lifetime Access payment on Selar (<code>{SELAR_LIFETIME_URL}</code>). Super Admin verifies payment and activates the business account, protected by Supabase Row Level Security.
               </p>
             </div>
           )}
@@ -3203,7 +3240,7 @@ data: {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
           <BrandMark darkBg />
           <div className="space-y-0.5 sm:text-right">
-            <div>CLIENTFLOW AI · California, USA · Global Real Estate Platform</div>
+            <div>CLIENTFLOW AI · California, USA · Global Business Platform</div>
             <div>
               Contact:{" "}
               <a href="mailto:clientflowa8@gmail.com" className="text-sky-400 underline">
