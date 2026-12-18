@@ -423,7 +423,9 @@ if (requestedWidgetToken) {
     "get_public_widget_agency",
     { p_widget_token: requestedWidgetToken }
   );
-
+console.log("PUBLIC WIDGET RESPONSE:", pubAgencies);
+console.log("IS ARRAY:", Array.isArray(pubAgencies));
+console.log("WIDGET ERROR:", pubError);
   if (pubError) throw pubError;
 
   if (Array.isArray(pubAgencies) && pubAgencies.length > 0) {
