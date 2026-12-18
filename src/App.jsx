@@ -404,21 +404,42 @@ export default function App() {
           }))
         );
       }
-setPublicSandboxAgen
-      
 const params = new URLSearchParams(window.location.search);
-const requestedWidgetToken = params.get("widget");
+      const requestedWidgetToken = params.get("widget");
 
-if (requestedWidgetToken) {
-  const { data: pubAgencies, error: pubError } = await supabase.rpc(
-    "get_public_widget_agency",
-    { p_widget_token: requestedWidgetToken }
-  );
+      if (requestedWidgetToken) {
+        const { data: pubAgencies, error: pubError } = await supabase.rpc(
+          "get_public_widget_agency",
+          { p_widget_token: requestedWidgetToken }
+        );
 
-  if (pubError) throw pubError;
+        if (pubError) throw pubError;
 
-  if (Array.isArray(pubAgencies) && pubAgencies.length > 0) {
-    const mapped = pubAgencies.map((a) => ({
+        // Supabase/PostgREST can wrap a JSON RPC result in an array,
+        // a named function column, or a result property. Unwrap all
+        // supported shapes until we reach the actual agency row(s).
+        const unwrapPublicAgencyRows = (value) => {
+          if (!value) return [];
+          if (Array.isArray(value)) {
+            return value.flatMap((item) => unwrapPublicAgencyRows(item));
+          }
+          if (typeof value !== "object") return [];
+          if (value.id) return [value];
+          if (Array.isArray(value.result) || (value.result && typeof value.result === "object")) {
+            return unwrapPublicAgencyRows(value.result);
+          }
+          if (
+            Array.isArray(value.get_public_widget_agency) ||
+            (value.get_public_widget_agency && typeof value.get_public_widget_agency === "object")
+          ) {
+            return unwrapPublicAgencyRows(value.get_public_widget_agency);
+          }
+          return [];
+        };
+        const agencyRows = unwrapPublicAgencyRows(pubAgencies);
+
+        if (agencyRows.length > 0) {
+          const mapped = agencyRows.map((a) => ({
       id: a.id,
       publicWidgetToken: a.public_widget_token,
       name: a.name,
@@ -441,15 +462,16 @@ if (requestedWidgetToken) {
       faqs: Array.isArray(a.faqs) ? a.faqs : [],
     }));
 
-    setPublicSandboxAgencies(mapped);
-    setWidgetAgencyId(mapped[0].id);
-  } else {
-    setPublicSandboxAgencies([]);
-  }
-}
-
+          setPublicSandboxAgencies(mapped);
+          setWidgetAgencyId(mapped[0].id);
+        } else {
+          console.warn("CLIENTFLOW AI public widget RPC returned no agency rows:", pubAgencies);
+          setPublicSandboxAgencies([]);
+        }
+      }
     } catch (err) {
-      // Ignore before SQL migration
+      console.error("CLIENTFLOW AI public widget data could not be loaded:", err);
+      setPublicSandboxAgencies([]);
     }
   }, []);
 
