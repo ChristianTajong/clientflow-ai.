@@ -398,7 +398,7 @@ export default function App() {
             currency: p.currency || "USD",
             badge: p.badge || "One-Time Payment",
             popular: false,
-            checkoutUrl: p.selar_url || SELAR_LIFETIME_URL,
+            checkoutUrl: SELAR_LIFETIME_URL,
             description: p.description || "",
             features: Array.isArray(p.features) ? p.features : [],
           }))
@@ -458,19 +458,7 @@ const params = new URLSearchParams(window.location.search);
       phone: a.phone || "",
       hours: a.hours || "",
       subscriptionStatus: a.subscription_status || "active",
-      listings: (Array.isArray(a.listings) ? a.listings : []).map((l) => ({
-        id: l.id || l.listing_id || l.title,
-        title: l.title || l.name || "Untitled product or service",
-        listingType: l.listing_type || l.listingType || a.business_type || "Product / Service",
-        price: Number(l.price || 0),
-        currency: l.currency || a.currency || "USD",
-        city: l.city || l.location || a.city || "",
-        region: l.region || a.region || "",
-        country: l.country || a.country || "",
-        summary: l.summary || l.description || "",
-        available: l.available === true || String(l.available).toLowerCase() === "true",
-        photoUrls: Array.isArray(l.photo_urls) ? l.photo_urls : Array.isArray(l.photoUrls) ? l.photoUrls : [],
-      })),
+      listings: Array.isArray(a.listings) ? a.listings : [],
       faqs: Array.isArray(a.faqs) ? a.faqs : [],
     }));
 
@@ -821,72 +809,118 @@ const params = new URLSearchParams(window.location.search);
     e.preventDefault();
     const text = widgetInput.trim();
     if (!text || !activeAgency) return;
+
     const ag = activeAgency;
+    setWidgetInput("");
+
+    // Use the secure Supabase Edge Function for live Gemini responses.
+    // The service-role-only database functions are never called from the browser.
+    if (supabase && ag.publicWidgetToken) {
+      let visitorToken = "";
+      try {
+        const storageKey = `clientflow_visitor_${ag.publicWidgetToken}`;
+        visitorToken = window.localStorage.getItem(storageKey) || "";
+        if (!visitorToken) {
+          visitorToken = window.crypto?.randomUUID?.() ||
+            `visitor_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+          window.localStorage.setItem(storageKey, visitorToken);
+        }
+      } catch {
+        visitorToken = `visitor_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      }
+
+      try {
+        const { data, error } = await supabase.functions.invoke(
+          "clientflow-ai-assistant",
+          {
+            body: {
+              widgetToken: ag.publicWidgetToken,
+              message: text,
+              language: widgetLang,
+              visitorToken,
+            },
+          }
+        );
+
+        if (error) throw error;
+        if (!data || typeof data.reply !== "string" || !data.reply.trim()) {
+          throw new Error(data?.error || "The AI assistant did not return a reply.");
+        }
+
+        const reply = data.reply.trim();
+        setWidgetMessages((prev) => [
+          ...prev,
+          { sender: "customer", text },
+          { sender: "ai", text: reply },
+        ]);
+
+        // Refresh the signed-in agency dashboard from the database.
+        if (currentUser?.agencyId === ag.id) {
+          const [{ data: refreshedConvs }, { data: refreshedAgency }] = await Promise.all([
+            supabase
+              .from("conversations")
+              .select("*")
+              .eq("agency_id", ag.id)
+              .order("updated_at", { ascending: false }),
+            supabase
+              .from("agencies")
+              .select("messages_used")
+              .eq("id", ag.id)
+              .maybeSingle(),
+          ]);
+
+          updateAgency(ag.id, (b) => ({
+            ...b,
+            messagesUsed: Number(refreshedAgency?.messages_used ?? b.messagesUsed),
+            conversations: refreshedConvs
+              ? refreshedConvs.map((c) => ({
+                  id: c.id,
+                  visitorName: c.visitor_name || "Website Visitor",
+                  language: c.language || "English",
+                  status: c.status || "ai_active",
+                  updatedAt: c.updated_at
+                    ? new Date(c.updated_at).toLocaleString()
+                    : "Just now",
+                  messages: Array.isArray(c.messages) ? c.messages : [],
+                }))
+              : b.conversations,
+          }));
+        }
+        return;
+      } catch (err) {
+        console.error("CLIENTFLOW AI assistant error:", err);
+        // Keep the widget usable if the network or Edge Function is temporarily unavailable.
+        // This local fallback is not counted as a server-processed AI message.
+        const fallbackReply = buildAiResponse(ag, text, widgetLang);
+        setWidgetMessages((prev) => [
+          ...prev,
+          { sender: "customer", text },
+          { sender: "ai", text: fallbackReply },
+        ]);
+        return;
+      }
+    }
+
+    // Local demo/sandbox mode when Supabase is not configured.
     const reply = buildAiResponse(ag, text, widgetLang);
     const isHandover =
       reply.toLowerCase().includes("human handover") ||
       reply.toLowerCase().includes("transfert vers un conseiller") ||
       reply.toLowerCase().includes("asesor humano");
 
-    const normalizedQuestion = text.toLowerCase();
-    const asksForProducts = [
-      "product", "products", "service", "services", "listing", "listings",
-      "price", "prices", "cost", "menu", "room", "rooms", "show me",
-      "what do you sell", "what is available", "what do you have", "available items", "catalogue", "catalog",
-      "show", "browse", "pictures", "photos", "images", "gallery",
-      "prix", "produit", "produits", "service", "services", "precio", "productos",
-    ].some((term) => normalizedQuestion.includes(term));
-    const matchedListing = (ag.listings || []).find((listing) => {
-      const title = String(listing.title || "").toLowerCase();
-      return title.length > 1 && normalizedQuestion.includes(title);
-    });
-    const publicProducts = (asksForProducts || matchedListing)
-      ? (matchedListing ? [matchedListing] : (ag.listings || []).filter((listing) => listing.available !== false))
-      : [];
-    const updatedWidgetMsgs = [
-      ...widgetMessages,
+    setWidgetMessages((prev) => [
+      ...prev,
       { sender: "customer", text },
-      { sender: "ai", text: reply, products: publicProducts },
-    ];
-    setWidgetMessages(updatedWidgetMsgs);
-    setWidgetInput("");
-
-    if (supabase && ag.publicWidgetToken) {
-      await supabase.rpc("log_public_chat_message", {
-        p_widget_token: ag.publicWidgetToken,
-        p_visitor_name: "Website Visitor",
-        p_language: widgetLang,
-        p_customer_text: text,
-        p_ai_reply: reply,
-        p_handover: isHandover,
-      });
-      if (currentUser?.agencyId === ag.id) {
-        const { data: refreshedConvs } = await supabase
-          .from("conversations")
-          .select("*")
-          .eq("agency_id", ag.id)
-          .order("updated_at", { ascending: false });
-        if (refreshedConvs) {
-          updateAgency(ag.id, (b) => ({
-            ...b,
-            messagesUsed: b.messagesUsed + 1,
-            conversations: refreshedConvs.map((c) => ({
-              id: c.id,
-              visitorName: c.visitor_name || "Website Visitor",
-              language: c.language || "English",
-              status: c.status || "ai_active",
-              updatedAt: new Date(c.updated_at).toLocaleString(),
-              messages: Array.isArray(c.messages) ? c.messages : [],
-            })),
-          }));
-        }
-      }
-      return;
-    }
+      { sender: "ai", text: reply },
+    ]);
 
     updateAgency(ag.id, (b) => {
       const firstConv = b.conversations?.[0];
-      const nextMsgs = [...(firstConv?.messages || []), { sender: "customer", text }, { sender: "ai", text: reply }];
+      const nextMsgs = [
+        ...(firstConv?.messages || []),
+        { sender: "customer", text },
+        { sender: "ai", text: reply },
+      ];
       const nextConvs = firstConv
         ? [
             {
@@ -1518,32 +1552,7 @@ const params = new URLSearchParams(window.location.search);
                                 : "bg-slate-100 text-slate-800 border border-slate-200"
                             }`}
                           >
-                            <div>{m.text}</div>
-                            {Array.isArray(m.products) && m.products.length > 0 && (
-                              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                {m.products.map((product, productIndex) => (
-                                  <div key={product.id || `${product.title}-${productIndex}`} className="overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-800 shadow-sm">
-                                    {product.photoUrls?.length > 0 ? (
-                                      <div className="grid grid-cols-2 gap-1 bg-slate-100">
-                                        {product.photoUrls.slice(0, 2).map((photoUrl, photoIndex) => (
-                                          <img key={`${photoUrl}-${photoIndex}`} src={photoUrl} alt={`${product.title} ${photoIndex + 1}`} loading="lazy" className="h-32 w-full object-cover" onError={(event) => { event.currentTarget.style.display = "none"; }} />
-                                        ))}
-                                      </div>
-                                    ) : (
-                                      <div className="flex h-24 items-center justify-center bg-slate-100 text-xs text-slate-500">No photo uploaded</div>
-                                    )}
-                                    <div className="space-y-1.5 p-3">
-                                      <div className="font-bold text-sm">{product.title}</div>
-                                      <div className="font-semibold text-blue-700">{formatMoney(product.price, product.currency || activeAgency?.currency)}</div>
-                                      {product.summary && <p className="text-xs text-slate-600">{product.summary}</p>}
-                                      {(product.city || product.country) && <div className="text-[11px] text-slate-500">{[product.city, product.region, product.country].filter(Boolean).join(", ")}</div>}
-                                      <div className={`text-[11px] font-semibold ${product.available ? "text-emerald-700" : "text-slate-500"}`}>{product.available ? "Available" : "Availability not confirmed"}</div>
-                                      <button type="button" onClick={() => { setViewingForm((previous) => ({ ...previous, propertyOrService: product.title })); setWidgetMode("viewing"); }} className="mt-1 w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">Enquire about this</button>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
+                            {m.text}
                           </div>
                         ))}
                       </div>
