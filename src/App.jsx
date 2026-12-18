@@ -398,7 +398,7 @@ export default function App() {
             currency: p.currency || "USD",
             badge: p.badge || "One-Time Payment",
             popular: false,
-            checkoutUrl: SELAR_LIFETIME_URL,
+            checkoutUrl: p.selar_url || SELAR_LIFETIME_URL,
             description: p.description || "",
             features: Array.isArray(p.features) ? p.features : [],
           }))
@@ -458,7 +458,19 @@ const params = new URLSearchParams(window.location.search);
       phone: a.phone || "",
       hours: a.hours || "",
       subscriptionStatus: a.subscription_status || "active",
-      listings: Array.isArray(a.listings) ? a.listings : [],
+      listings: (Array.isArray(a.listings) ? a.listings : []).map((l) => ({
+        id: l.id || l.listing_id || l.title,
+        title: l.title || l.name || "Untitled product or service",
+        listingType: l.listing_type || l.listingType || a.business_type || "Product / Service",
+        price: Number(l.price || 0),
+        currency: l.currency || a.currency || "USD",
+        city: l.city || l.location || a.city || "",
+        region: l.region || a.region || "",
+        country: l.country || a.country || "",
+        summary: l.summary || l.description || "",
+        available: l.available === true || String(l.available).toLowerCase() === "true",
+        photoUrls: Array.isArray(l.photo_urls) ? l.photo_urls : Array.isArray(l.photoUrls) ? l.photoUrls : [],
+      })),
       faqs: Array.isArray(a.faqs) ? a.faqs : [],
     }));
 
@@ -816,7 +828,26 @@ const params = new URLSearchParams(window.location.search);
       reply.toLowerCase().includes("transfert vers un conseiller") ||
       reply.toLowerCase().includes("asesor humano");
 
-    const updatedWidgetMsgs = [...widgetMessages, { sender: "customer", text }, { sender: "ai", text: reply }];
+    const normalizedQuestion = text.toLowerCase();
+    const asksForProducts = [
+      "product", "products", "service", "services", "listing", "listings",
+      "price", "prices", "cost", "menu", "room", "rooms", "show me",
+      "what do you sell", "what is available", "what do you have", "available items", "catalogue", "catalog",
+      "show", "browse", "pictures", "photos", "images", "gallery",
+      "prix", "produit", "produits", "service", "services", "precio", "productos",
+    ].some((term) => normalizedQuestion.includes(term));
+    const matchedListing = (ag.listings || []).find((listing) => {
+      const title = String(listing.title || "").toLowerCase();
+      return title.length > 1 && normalizedQuestion.includes(title);
+    });
+    const publicProducts = (asksForProducts || matchedListing)
+      ? (matchedListing ? [matchedListing] : (ag.listings || []).filter((listing) => listing.available !== false))
+      : [];
+    const updatedWidgetMsgs = [
+      ...widgetMessages,
+      { sender: "customer", text },
+      { sender: "ai", text: reply, products: publicProducts },
+    ];
     setWidgetMessages(updatedWidgetMsgs);
     setWidgetInput("");
 
@@ -1487,7 +1518,32 @@ const params = new URLSearchParams(window.location.search);
                                 : "bg-slate-100 text-slate-800 border border-slate-200"
                             }`}
                           >
-                            {m.text}
+                            <div>{m.text}</div>
+                            {Array.isArray(m.products) && m.products.length > 0 && (
+                              <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {m.products.map((product, productIndex) => (
+                                  <div key={product.id || `${product.title}-${productIndex}`} className="overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-800 shadow-sm">
+                                    {product.photoUrls?.length > 0 ? (
+                                      <div className="grid grid-cols-2 gap-1 bg-slate-100">
+                                        {product.photoUrls.slice(0, 2).map((photoUrl, photoIndex) => (
+                                          <img key={`${photoUrl}-${photoIndex}`} src={photoUrl} alt={`${product.title} ${photoIndex + 1}`} loading="lazy" className="h-32 w-full object-cover" onError={(event) => { event.currentTarget.style.display = "none"; }} />
+                                        ))}
+                                      </div>
+                                    ) : (
+                                      <div className="flex h-24 items-center justify-center bg-slate-100 text-xs text-slate-500">No photo uploaded</div>
+                                    )}
+                                    <div className="space-y-1.5 p-3">
+                                      <div className="font-bold text-sm">{product.title}</div>
+                                      <div className="font-semibold text-blue-700">{formatMoney(product.price, product.currency || activeAgency?.currency)}</div>
+                                      {product.summary && <p className="text-xs text-slate-600">{product.summary}</p>}
+                                      {(product.city || product.country) && <div className="text-[11px] text-slate-500">{[product.city, product.region, product.country].filter(Boolean).join(", ")}</div>}
+                                      <div className={`text-[11px] font-semibold ${product.available ? "text-emerald-700" : "text-slate-500"}`}>{product.available ? "Available" : "Availability not confirmed"}</div>
+                                      <button type="button" onClick={() => { setViewingForm((previous) => ({ ...previous, propertyOrService: product.title })); setWidgetMode("viewing"); }} className="mt-1 w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">Enquire about this</button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
                         ))}
                       </div>
