@@ -2807,4 +2807,698 @@ const params = new URLSearchParams(window.location.search);
                         <input
                           type="text"
                           placeholder="City"
-                          value={listi
+                          value={listingDraft.city}
+                          onChange={(e) => setListingDraft({ ...listingDraft, city: e.target.value })}
+                          className="border border-slate-300 rounded-lg px-2.5 py-2"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Neighborhood / Postal Code"
+                          value={listingDraft.neighborhood}
+                          onChange={(e) => setListingDraft({ ...listingDraft, neighborhood: e.target.value })}
+                          className="border border-slate-300 rounded-lg px-2.5 py-2"
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="Property features / notes"
+                        value={listingDraft.summary}
+                        onChange={(e) => setListingDraft({ ...listingDraft, summary: e.target.value })}
+                        className="w-full border border-slate-300 rounded-lg px-3 py-2"
+                      />
+                    
+<div className="space-y-3 rounded-xl border border-slate-200 p-3">
+  <label className="block font-semibold text-slate-700">
+    Property Photos (up to 8 · JPG, PNG or WEBP · max 5MB each)
+  </label>
+
+  <input
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+    multiple
+    onChange={(e) => {
+      const chosenFiles = Array.from(e.target.files || []);
+      const availableSlots = Math.max(0, 8 - listingPhotos.length);
+
+      const acceptedFiles = chosenFiles.filter((file) => {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+          showToast(`${file.name}: use JPG, PNG or WEBP.`);
+          return false;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          showToast(`${file.name}: maximum size is 5MB.`);
+          return false;
+        }
+        return true;
+      }).slice(0, availableSlots);
+
+      if (chosenFiles.length > availableSlots) {
+        showToast("A listing can have up to 8 photos.");
+      }
+
+      setListingPhotos((prev) => [
+        ...prev,
+        ...acceptedFiles.map((file, index) => ({
+          file,
+          preview: URL.createObjectURL(file),
+          isMain: prev.length === 0 && index === 0,
+        })),
+      ]);
+
+      e.target.value = "";
+    }}
+    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+  />
+
+  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    {listingPhotos.map((photo, index) => (
+      <div key={`${photo.file.name}-${index}`} className="rounded-lg border p-2 space-y-2">
+        <img
+          src={photo.preview}
+          alt={`Property photo ${index + 1}`}
+          className="w-full h-28 object-cover rounded-lg"
+        />
+
+        {photo.isMain && (
+          <p className="text-xs font-bold text-green-700">Main photo</p>
+        )}
+
+        <button
+          type="button"
+          onClick={() => {
+            setListingPhotos((prev) =>
+              prev.map((item, i) => ({
+                ...item,
+                isMain: i === index,
+              }))
+            );
+          }}
+          className="w-full text-xs rounded-lg bg-blue-50 text-blue-700 p-2"
+        >
+          Set as main
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            URL.revokeObjectURL(photo.preview);
+            setListingPhotos((prev) => {
+              const remaining = prev.filter((_, i) => i !== index);
+              if (photo.isMain && remaining.length > 0) {
+                remaining[0].isMain = true;
+              }
+              return remaining;
+            });
+          }}
+          className="w-full text-xs rounded-lg bg-red-50 text-red-700 p-2"
+        >
+          Remove
+        </button>
+      </div>
+    ))}
+  </div>
+</div>
+
+                      <button
+                        type="submit"
+                        className="w-full rounded-lg bg-blue-600 px-4 py-3 font-bold text-white hover:bg-blue-700"
+                      >
+                        + Add Listing
+                      </button>
+                    </form>
+                  </div>
+
+                  <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+                    <h3 className="font-bold text-lg">Agency FAQs</h3>
+                    <div className="space-y-2">
+                      {activeAgency.faqs.map((f) => (
+                        <div key={f.id} className="p-3 rounded-xl border border-slate-200 text-sm">
+                          <div className="font-semibold">Q: {f.question}</div>
+                          <div className="text-xs text-slate-600 mt-1">A: {f.answer}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        if (!faqDraft.question.trim() || !faqDraft.answer.trim()) return;
+                        const qText = faqDraft.question.trim();
+                        const aText = faqDraft.answer.trim();
+                        let newFaqId = `faq-${Date.now()}`;
+                        if (supabase) {
+                          const { data, error } = await supabase
+                            .from("agency_faqs")
+                            .insert({ agency_id: activeAgency.id, question: qText, answer: aText })
+                            .select("id")
+                            .single();
+                          if (error) {
+                            showToast(`Failed to save FAQ: ${error.message}`);
+                            return;
+                          }
+                          newFaqId = data.id;
+                        }
+                        updateAgency(activeAgency.id, (b) => ({
+                          ...b,
+                          faqs: [...b.faqs, { id: newFaqId, question: qText, answer: aText }],
+                        }));
+                        setFaqDraft({ question: "", answer: "" });
+                        showToast("FAQ saved permanently.");
+                      }}
+                      className="space-y-2 pt-3 border-t border-slate-100 text-xs"
+                    >
+                      <input
+                        required
+                        type="text"
+                        placeholder="Question"
+                        value={faqDraft.question}
+                        onChange={(e) => setFaqDraft({ ...faqDraft, question: e.target.value })}
+                        className="w-full border border-slate-300 rounded-lg px-3 py-2"
+                      />
+                      <textarea
+                        required
+                        rows={2}
+                        placeholder="Approved answer"
+                        value={faqDraft.answer}
+                        onChange={(e) => setFaqDraft({ ...faqDraft, answer: e.target.value })}
+                        className="w-full border border-slate-300 rounded-lg px-3 py-2"
+                      />
+                      <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold">
+                        + Add FAQ
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              )}
+
+              {ownerTab === "viewings" && (
+                <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+                  <h3 className="font-bold text-lg">Bookings, Appointments &amp; Enquiry Requests</h3>
+                  {activeAgency.viewingRequests.length === 0 ? (
+                    <p className="text-sm text-slate-500">No viewing requests yet.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {activeAgency.viewingRequests.map((vr) => (
+                        <div key={vr.id} className="p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
+                          <div className="space-y-1">
+                            <div className="font-bold text-slate-900">
+                              {vr.leadName} <span className="text-xs font-normal text-slate-500">({vr.country})</span>
+                            </div>
+                            <div className="text-xs text-slate-600">
+                              {vr.phone} · {vr.email}
+                            </div>
+                            <div className="text-xs font-medium text-slate-800">
+                              {vr.propertyOrService} — {vr.preferredDate} at {vr.preferredTime}
+                            </div>
+                            {vr.notes && <div className="text-xs text-slate-500 italic">{vr.notes}</div>}
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 font-semibold">
+                              {vr.status.replace("_", " ")}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (supabase) {
+                                  await supabase.from("viewing_requests").update({ status: "confirmed" }).eq("id", vr.id);
+                                }
+                                updateAgency(activeAgency.id, (b) => ({
+                                  ...b,
+                                  viewingRequests: b.viewingRequests.map((x) =>
+                                    x.id === vr.id ? { ...x, status: "confirmed" } : x
+                                  ),
+                                }));
+                                showToast("Viewing confirmed.");
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold"
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (supabase) {
+                                  await supabase.from("viewing_requests").update({ status: "declined" }).eq("id", vr.id);
+                                }
+                                updateAgency(activeAgency.id, (b) => ({
+                                  ...b,
+                                  viewingRequests: b.viewingRequests.map((x) =>
+                                    x.id === vr.id ? { ...x, status: "declined" } : x
+                                  ),
+                                }));
+                                showToast("Viewing declined.");
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold"
+                            >
+                              Decline
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {ownerTab === "conversations" && (
+                <div className="space-y-4">
+                  {activeAgency.conversations.length === 0 ? (
+                    <div className="bg-white p-6 rounded-2xl border border-slate-200 text-sm text-slate-500">
+                      No conversations recorded yet.
+                    </div>
+                  ) : (
+                    activeAgency.conversations.map((c) => (
+                      <div key={c.id} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <div className="font-bold text-sm">
+                            {c.visitorName} <span className="text-xs font-normal text-slate-500">· Lang: {c.language} · {c.updatedAt}</span>
+                          </div>
+                          <span
+                            className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
+                              c.status === "human_handover" ? "bg-amber-100 text-amber-800" : "bg-blue-50 text-blue-700"
+                            }`}
+                          >
+                            {c.status.replace("_", " ")}
+                          </span>
+                        </div>
+                        <div className="bg-slate-50 p-3 rounded-xl space-y-1.5 text-xs sm:text-sm">
+                          {c.messages.map((m, i) => (
+                            <div key={i}>
+                              <strong className="uppercase text-[11px] text-blue-700 mr-2">{m.sender}:</strong>
+                              <span>{m.text}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {ownerTab === "leads" && (
+                <div className="bg-white p-5 rounded-2xl border border-slate-200 overflow-x-auto">
+                  <h3 className="font-bold text-lg mb-3">International Leads &amp; Customers</h3>
+                  {activeAgency.leads.length === 0 ? (
+                    <p className="text-sm text-slate-500">No leads captured yet.</p>
+                  ) : (
+                    <table className="w-full text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-xs text-slate-500">
+                          <th className="py-2 pr-4">Lead</th>
+                          <th className="py-2 pr-4">Country &amp; Phone</th>
+                          <th className="py-2 pr-4">Interest</th>
+                          <th className="py-2">Notes</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {activeAgency.leads.map((ld) => (
+                          <tr key={ld.id} className="border-b border-slate-100">
+                            <td className="py-3 pr-4 font-semibold">{ld.name}</td>
+                            <td className="py-3 pr-4 text-xs text-slate-600">
+                              {ld.country} · {ld.phone} · {ld.email}
+                            </td>
+                            <td className="py-3 pr-4 text-xs">{ld.interest}</td>
+                            <td className="py-3 text-xs text-slate-600">{ld.notes}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              )}
+
+              {ownerTab === "settings" && (
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 max-w-3xl space-y-4 text-sm">
+                  <h3 className="font-bold text-lg">Local Agency Settings, Currency &amp; Languages</h3>
+                  <div className="grid sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Country</label>
+                      <select
+                        value={activeAgency.country}
+                        onChange={(e) => updateAgency(activeAgency.id, (b) => ({ ...b, country: e.target.value }))}
+                        className="w-full border border-slate-300 rounded-xl px-3 py-2"
+                      >
+                        {COUNTRIES.map((c) => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Currency</label>
+                      <select
+                        value={activeAgency.currency}
+                        onChange={(e) => updateAgency(activeAgency.id, (b) => ({ ...b, currency: e.target.value }))}
+                        className="w-full border border-slate-300 rounded-xl px-3 py-2"
+                      >
+                        {CURRENCIES.map((c) => (
+                          <option key={c.code} value={c.code}>{c.code}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Time Zone</label>
+                      <select
+                        value={activeAgency.timeZone}
+                        onChange={(e) => updateAgency(activeAgency.id, (b) => ({ ...b, timeZone: e.target.value }))}
+                        className="w-full border border-slate-300 rounded-xl px-3 py-2"
+                      >
+                        {TIMEZONES.map((tz) => (
+                          <option key={tz} value={tz}>{tz}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      placeholder="City"
+                      value={activeAgency.city}
+                      onChange={(e) => updateAgency(activeAgency.id, (b) => ({ ...b, city: e.target.value }))}
+                      className="border border-slate-300 rounded-xl px-3 py-2"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Region / State / Postal Code"
+                      value={activeAgency.region}
+                      onChange={(e) => updateAgency(activeAgency.id, (b) => ({ ...b, region: e.target.value }))}
+                      className="border border-slate-300 rounded-xl px-3 py-2"
+                    />
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      placeholder="International phone"
+                      value={activeAgency.phone}
+                      onChange={(e) => updateAgency(activeAgency.id, (b) => ({ ...b, phone: e.target.value }))}
+                      className="border border-slate-300 rounded-xl px-3 py-2"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Opening hours"
+                      value={activeAgency.hours}
+                      onChange={(e) => updateAgency(activeAgency.id, (b) => ({ ...b, hours: e.target.value }))}
+                      className="border border-slate-300 rounded-xl px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold mb-1.5">Supported Assistant Languages</div>
+                    <div className="flex flex-wrap gap-2">
+                      {LANGUAGES.map((lang) => {
+                        const active = activeAgency.supportedLanguages.includes(lang);
+                        return (
+                          <button
+                            key={lang}
+                            type="button"
+                            onClick={() =>
+                              updateAgency(activeAgency.id, (b) => ({
+                                ...b,
+                                supportedLanguages: active
+                                  ? b.supportedLanguages.filter((x) => x !== lang)
+                                  : [...b.supportedLanguages, lang],
+                              }))
+                            }
+                            className={`px-3 py-1 rounded-full text-xs font-semibold border ${
+                              active ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-700 border-slate-300"
+                            }`}
+                          >
+                            {lang}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await updateAgency(activeAgency.id, (b) => b, {
+                        country: activeAgency.country,
+                        currency: activeAgency.currency,
+                        time_zone: activeAgency.timeZone,
+                        city: activeAgency.city,
+                        region: activeAgency.region,
+                        phone: activeAgency.phone,
+                        hours: activeAgency.hours,
+                        supported_languages: activeAgency.supportedLanguages,
+                      });
+                      showToast("Agency settings saved permanently.");
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-semibold"
+                  >
+                    Save Settings
+                  </button>
+                </div>
+              )}
+
+              {ownerTab === "widget" && (
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
+                  <h3 className="font-bold text-lg">Public Chatbot Link &amp; Website Embed</h3>
+                  <p className="text-xs text-slate-600">
+                    Share your direct chatbot link or embed snippet using your public widget token. Private database and auth keys stay protected.
+                  </p>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono break-all">
+                    {`${window.location.origin}/?widget=${activeAgency.publicWidgetToken}`}
+                  </div>
+                  <pre className="bg-slate-950 text-sky-200 p-4 rounded-xl text-xs overflow-x-auto">
+{`<script
+  src="${window.location.origin}/widget.js"
+  data-widget-token="${activeAgency.publicWidgetToken}"
+  data-agency-name="${activeAgency.name}"
+  async>
+</script>`}
+                  </pre>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(`${window.location.origin}/?widget=${activeAgency.publicWidgetToken}`);
+                      showToast("Public chatbot sharing link copied.");
+                    }}
+                    className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold"
+                  >
+                    Copy Sharing Link
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {view === "admin_dashboard" && currentUser?.role === "super_admin" && (
+        <div className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <div className="text-xs font-bold uppercase text-blue-600">Authenticated Super Admin ({currentUser.email})</div>
+              <h1 className="text-2xl font-bold text-slate-950">CLIENTFLOW AI Global Platform Admin</h1>
+            </div>
+            <div className="flex gap-2">
+              {[
+                { id: "agencies", label: "Agencies & Status" },
+                { id: "plans", label: "Plans & Pricing" },
+                { id: "architecture", label: "Selar & Security" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setAdminTab(t.id)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold ${
+                    adminTab === t.id ? "bg-slate-950 text-white" : "bg-white text-slate-700 border border-slate-200"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200">
+              <div className="text-xs text-slate-500">Registered Agencies</div>
+              <div className="text-3xl font-extrabold mt-1">{agencies.length}</div>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-slate-200">
+              <div className="text-xs text-slate-500">Active Subscriptions</div>
+              <div className="text-3xl font-extrabold mt-1">
+                {agencies.filter((a) => a.subscriptionStatus === "active").length}
+              </div>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-slate-200">
+              <div className="text-xs text-slate-500">Active MRR (USD)</div>
+              <div className="text-3xl font-extrabold text-blue-700 mt-1">${activeMrr}</div>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-slate-200">
+              <div className="text-xs text-slate-500">Pending Activation</div>
+              <div className="text-3xl font-extrabold text-amber-600 mt-1">
+                {agencies.filter((a) => a.subscriptionStatus === "pending_activation").length}
+              </div>
+            </div>
+          </div>
+
+          {adminTab === "agencies" && (
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs text-slate-500">
+                    <th className="py-2.5 pr-4">Agency &amp; Owner</th>
+                    <th className="py-2.5 pr-4">Country &amp; Currency</th>
+                    <th className="py-2.5 pr-4">Plan</th>
+                    <th className="py-2.5 pr-4">Status</th>
+                    <th className="py-2.5">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {agencies.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-6 text-center text-xs text-slate-500">
+                        No registered agencies found yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    agencies.map((ag) => (
+                      <tr key={ag.id} className="border-b border-slate-100">
+                        <td className="py-3 pr-4">
+                          <div className="font-bold">{ag.name}</div>
+                          <div className="text-xs text-slate-500">{ag.ownerName} · {ag.ownerEmail}</div>
+                        </td>
+                        <td className="py-3 pr-4 text-xs">
+                          {ag.country} · <strong>{ag.currency}</strong>
+                        </td>
+                        <td className="py-3 pr-4 text-xs font-semibold uppercase">{ag.planId}</td>
+                        <td className="py-3 pr-4">
+                          <span
+                            className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
+                              ag.subscriptionStatus === "active"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : ag.subscriptionStatus === "suspended"
+                                ? "bg-rose-100 text-rose-800"
+                                : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {ag.subscriptionStatus.replace("_", " ")}
+                          </span>
+                        </td>
+                        <td className="py-3 space-x-2">
+                          {ag.subscriptionStatus !== "active" && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await updateAgency(
+                                  ag.id,
+                                  (b) => ({ ...b, subscriptionStatus: "active" }),
+                                  { subscription_status: "active" }
+                                );
+                                showToast(`Activated ${ag.name} in Supabase.`);
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold"
+                            >
+                              {ag.subscriptionStatus === "suspended" ? "Reactivate" : "Activate"}
+                            </button>
+                          )}
+                          {ag.subscriptionStatus !== "suspended" && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await updateAgency(
+                                  ag.id,
+                                  (b) => ({ ...b, subscriptionStatus: "suspended" }),
+                                  { subscription_status: "suspended" }
+                                );
+                                showToast(`Suspended ${ag.name} (data preserved).`);
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-semibold"
+                            >
+                              Suspend
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {adminTab === "plans" && (
+            <div className="grid md:grid-cols-3 gap-5">
+              {plans.map((p) => (
+                <div key={p.id} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+                  <div className="font-bold text-lg">{p.name}</div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">One-Time Price (USD)</label>
+                    <input
+                      type="number"
+                      value={p.priceMonthly}
+                      onChange={(e) => {
+                        const val = Number(e.target.value) || 0;
+                        setPlans((prev) => prev.map((x) => (x.id === p.id ? { ...x, priceMonthly: val } : x)));
+                      }}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Lifetime Message Allowance</label>
+                    <input
+                      type="number"
+                      value={p.monthlyMessages}
+                      onChange={(e) => {
+                        const val = Number(e.target.value) || 0;
+                        setPlans((prev) => prev.map((x) => (x.id === p.id ? { ...x, monthlyMessages: val } : x)));
+                      }}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (supabase) {
+                        const { error } = await supabase
+                          .from("subscription_plans")
+                          .update({
+                            price: p.priceMonthly,
+                            currency: "USD",
+                            message_limit: p.monthlyMessages,
+                          })
+                          .eq("id", p.id);
+                        if (error) {
+                          showToast(`Error saving plan: ${error.message}`);
+                          return;
+                        }
+                      }
+                      showToast(`Saved ${p.name} permanently.`);
+                    }}
+                    className="w-full py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold"
+                  >
+                    Save Plan
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {adminTab === "architecture" && (
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-2 text-sm text-slate-700">
+              <h3 className="font-bold text-lg text-slate-950">Selar Payment Verification &amp; RLS Security</h3>
+              <p>
+                Customers complete the one-time Lifetime Access payment on Selar (<code>{SELAR_LIFETIME_URL}</code>). Super Admin verifies payment and activates the business account, protected by Supabase Row Level Security.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      <footer className="bg-slate-950 text-slate-300 py-8 border-t border-slate-800 mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
+          <BrandMark darkBg />
+          <div className="space-y-0.5 sm:text-right">
+            <div>CLIENTFLOW AI · California, USA · Global Business Platform</div>
+            <div>
+              Contact:{" "}
+              <a href="mailto:clientflowa8@gmail.com" className="text-sky-400 underline">
+                clientflowa8@gmail.com
+              </a>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
