@@ -71,51 +71,28 @@ const TIMEZONES = [
   "Australia/Sydney (AEST/AEDT)",
 ];
 
-const SELAR_STARTER_URL = "https://selar.com/52yq20j52k";
+const SELAR_LIFETIME_URL = "https://selar.com/715z9414e7";
+const SELAR_STARTER_URL = SELAR_LIFETIME_URL;
 
 const INITIAL_PLANS = [
   {
-    id: "starter",
-    name: "STARTER",
-    priceMonthly: 39,
-    monthlyMessages: 1500,
-    badge: "Starter Plan",
-    checkoutUrl: SELAR_STARTER_URL,
-    description: "Essential 24/7 AI property enquiry, viewing intake, and multi-language chat for local agencies.",
+    id: "lifetime",
+    name: "LIFETIME ACCESS",
+    priceMonthly: 150,
+    monthlyMessages: 10000,
+    badge: "One-Time Payment",
+    checkoutUrl: SELAR_LIFETIME_URL,
+    description: "Get permanent access to CLIENTFLOW AI and build your business with a 24/7 AI assistant.",
     features: [
-      "1,500 AI assistant messages/month",
-      "Multi-currency listings & international addresses",
-      "Viewing & consultation request capture",
-      "Embeddable website chat widget",
-    ],
-  },
-  {
-    id: "professional",
-    name: "PROFESSIONAL",
-    priceMonthly: 79,
-    monthlyMessages: 6000,
-    badge: "Most Popular",
-    popular: true,
-    description: "Built for active real estate teams managing buyers, renters, sellers, and human handovers.",
-    features: [
-      "6,000 AI assistant messages/month",
-      "Multi-language assistant responses",
-      "Human handover escalation alerts",
-      "Lead CRM, conversations & viewing workflows",
-    ],
-  },
-  {
-    id: "business_plus",
-    name: "BUSINESS PLUS",
-    priceMonthly: 149,
-    monthlyMessages: 25000,
-    badge: "Global Scale",
-    description: "Designed for multi-branch brokerages and high-volume international real estate portfolios.",
-    features: [
-      "25,000 AI assistant messages/month",
-      "Unlimited listings, FAQs & global regions",
-      "Selar webhook & CRM readiness",
-      "Priority onboarding & support",
+      "One-time payment of $150 — no monthly subscription",
+      "10,000 AI assistant messages",
+      "AI assistant for multiple business types",
+      "Products, services, listings and FAQs management",
+      "Customer enquiries and lead management",
+      "Conversation management and human handover",
+      "Website chat widget and embed code",
+      "Multi-language and multi-currency support",
+      "Business dashboard and account access",
     ],
   },
 ];
@@ -237,20 +214,28 @@ const DEMO_AGENCIES = [
 
 const MARKETING_FAQS = [
   {
-    q: "Can real estate companies in Africa, Europe, the Middle East, Asia, and the Americas all use CLIENTFLOW AI?",
-    a: "Yes. Registration, property listings, international phone numbers, time zones, currencies, and customer enquiries are global—with no single-country restriction.",
+    q: "What types of businesses can use CLIENTFLOW AI?",
+    a: "CLIENTFLOW AI supports real estate agencies, hotels, restaurants, cafés, salons, spas, retail shops, clinics, healthcare providers, travel agencies, car dealerships, and many other businesses.",
   },
   {
-    q: "How does multi-currency and multi-language support work?",
-    a: "Each agency selects its preferred currency (such as XAF, NGN, GHS, ZAR, USD, CAD, GBP, EUR, AED, or AUD) and supported languages (such as English, French, Spanish, Portuguese, and Arabic). Property prices display in the agency's chosen currency, and the AI replies in the visitor's selected language using only that agency's approved data.",
+    q: "How does the AI assistant work?",
+    a: "Each business gets its own AI assistant that helps answer customer questions, explain products and services, capture enquiries, and connect customers with staff.",
   },
   {
-    q: "Does the AI ever confirm a viewing or mark a payment/order as completed automatically?",
-    a: "No. Viewing, consultation, and enquiry requests are stored as pending requests until a staff member reviews and confirms or declines them.",
+    q: "Does CLIENTFLOW AI support multiple currencies and languages?",
+    a: "Yes. Businesses can configure their preferred currency, country, time zone, and supported languages. The assistant responds using the business's approved information.",
   },
   {
-    q: "How does CLIENTFLOW AI handle billing and subscriptions?",
-    a: "Plans include STARTER ($39/mo), PROFESSIONAL ($79/mo), and BUSINESS PLUS ($149/mo). Super Admins can edit plan prices/limits and manually activate or suspend accounts after payment verification.",
+    q: "Can businesses manage their customers?",
+    a: "Yes. Businesses can manage enquiries, leads, conversations, bookings, and customer requests through their own dashboard.",
+  },
+  {
+    q: "Does the AI automatically confirm bookings or payments?",
+    a: "No. Important bookings, appointments, orders, and payment-related decisions remain subject to staff review and confirmation.",
+  },
+  {
+    q: "How much does CLIENTFLOW AI cost?",
+    a: "CLIENTFLOW AI offers Lifetime Access for a one-time payment of $150 USD. There is no monthly subscription.",
   },
 ];
 
@@ -283,6 +268,7 @@ function mapDbAgency(row, extras = {}) {
     ownerEmail: row.owner_email || "",
     publicWidgetToken: row.public_widget_token || "",
     name: row.name || "",
+    businessType: row.business_type || "real_estate",
     country: row.country || "Cameroon",
     city: row.city || "",
     region: row.region || "",
@@ -300,7 +286,7 @@ function mapDbAgency(row, extras = {}) {
     enquiryPolicy: row.enquiry_policy || "All enquiries are reviewed by our team.",
     aiInstructions: row.ai_instructions || "",
     brandColor: row.brand_color || "#2563EB",
-    planId: row.plan_id || "starter",
+    planId: row.plan_id || "lifetime",
     subscriptionStatus: row.subscription_status || "pending_activation",
     messagesUsed: Number(row.messages_used) || 0,
     createdAt: row.created_at,
@@ -339,7 +325,8 @@ export default function App() {
     currency: "XAF",
     primaryLanguage: "French",
     website: "",
-    planId: "starter",
+    planId: "lifetime",
+    businessType: "real_estate",
   });
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
@@ -355,7 +342,7 @@ export default function App() {
   const [widgetMessages, setWidgetMessages] = useState([
     {
       sender: "ai",
-      text: "Hello! Welcome to CLIENTFLOW AI. Ask about property listings, pricing, opening hours, or request a viewing.",
+      text: "Hello! Welcome to CLIENTFLOW AI. Ask about products, services, pricing, opening hours, or make an enquiry.",
     },
   ]);
   const [viewingForm, setViewingForm] = useState({
@@ -381,7 +368,8 @@ export default function App() {
     postalCode: "",
     neighborhood: "",
     summary: "",
-  });
+
+    });
   const [listingPhotos, setListingPhotos] = useState([]);
   const [faqDraft, setFaqDraft] = useState({ question: "", answer: "" });
   const [contactDraft, setContactDraft] = useState({ name: "", email: "", message: "" });
@@ -397,42 +385,51 @@ export default function App() {
       const { data: dbPlans } = await supabase
         .from("subscription_plans")
         .select("*")
-        .order("price_monthly", { ascending: true });
+        .eq("is_active", true)
+        .order("price", { ascending: true });
 
       if (dbPlans && dbPlans.length > 0) {
         setPlans(
           dbPlans.map((p) => ({
             id: p.id,
             name: p.name,
-            priceMonthly: Number(p.price_monthly),
-            monthlyMessages: Number(p.monthly_messages),
-            badge: p.badge || p.name,
-            popular: Boolean(p.popular),
-            checkoutUrl: p.id === "starter" ? SELAR_STARTER_URL : p.checkout_url || null,
+            priceMonthly: Number(p.price),
+            monthlyMessages: Number(p.message_limit),
+            currency: p.currency || "USD",
+            badge: p.badge || "One-Time Payment",
+            popular: false,
+            checkoutUrl: p.selar_url || SELAR_LIFETIME_URL,
             description: p.description || "",
             features: Array.isArray(p.features) ? p.features : [],
           }))
         );
       }
-      
 const params = new URLSearchParams(window.location.search);
-const requestedWidgetToken = params.get("widget");
+      const requestedWidgetToken = params.get("widget");
 
-if (requestedWidgetToken) {
-  const { data: pubAgencies, error: pubError } = await supabase.rpc(
-    "get_public_widget_agency",
-    { p_widget_token: requestedWidgetToken }
-  );
-console.log("PUBLIC WIDGET RESPONSE:", pubAgencies);
-console.log("IS ARRAY:", Array.isArray(pubAgencies));
-console.log("WIDGET ERROR:", pubError);
-  if (pubError) throw pubError;
+      if (requestedWidgetToken) {
+        const { data: pubAgencies, error: pubError } = await supabase.rpc(
+          "get_public_widget_agency",
+          { p_widget_token: requestedWidgetToken }
+        );
 
-  if (Array.isArray(pubAgencies) && pubAgencies.length > 0) {
-    const mapped = pubAgencies.map((a) => ({
+        if (pubError) throw pubError;
+
+        // Supabase may return the RPC row as an array or a single object.
+        const agencyRows = Array.isArray(pubAgencies)
+          ? pubAgencies
+          : pubAgencies && Array.isArray(pubAgencies.get_public_widget_agency)
+            ? pubAgencies.get_public_widget_agency
+            : pubAgencies && pubAgencies.id
+              ? [pubAgencies]
+              : [];
+
+        if (agencyRows.length > 0) {
+          const mapped = agencyRows.map((a) => ({
       id: a.id,
       publicWidgetToken: a.public_widget_token,
       name: a.name,
+      businessType: a.business_type || "real_estate",
       country: a.country,
       city: a.city || "",
       region: a.region || "",
@@ -451,15 +448,15 @@ console.log("WIDGET ERROR:", pubError);
       faqs: Array.isArray(a.faqs) ? a.faqs : [],
     }));
 
-    setPublicSandboxAgencies(mapped);
-    setWidgetAgencyId(mapped[0].id);
-  } else {
-    setPublicSandboxAgencies([]);
-  }
-}
-
+          setPublicSandboxAgencies(mapped);
+          setWidgetAgencyId(mapped[0].id);
+        } else {
+          setPublicSandboxAgencies([]);
+        }
+      }
     } catch (err) {
-      // Ignore before SQL migration
+      console.error("CLIENTFLOW AI public widget data could not be loaded:", err);
+      setPublicSandboxAgencies([]);
     }
   }, []);
 
@@ -748,12 +745,16 @@ console.log("WIDGET ERROR:", pubError);
       q.includes("loyer") ||
       q.includes("listing") ||
       q.includes("property") ||
+      q.includes("product") ||
+      q.includes("service") ||
+      q.includes("menu") ||
+      q.includes("room") ||
       q.includes("bien")
     ) {
       if (!ag.listings || !ag.listings.length) {
         return lang === "French"
-          ? `Aucun bien n'est encore publié pour ${ag.name}. Je peux transmettre votre demande à un agent.`
-          : `No properties are published yet for ${ag.name}. I can pass your enquiry to an agent.`;
+          ? `Aucune offre n'est encore publiée pour ${ag.name}. Je peux transmettre votre demande à un membre de l'équipe.`
+          : `No products, services, or listings are published yet for ${ag.name}. I can pass your enquiry to a team member.`;
       }
       const list = ag.listings
         .map(
@@ -764,12 +765,12 @@ console.log("WIDGET ERROR:", pubError);
         )
         .join(" · ");
       if (lang === "French") {
-        return `Voici nos annonces approuvées chez ${ag.name} : ${list}.`;
+        return `Voici les offres approuvées chez ${ag.name} : ${list}.`;
       }
       if (lang === "Spanish") {
-        return `Estas son las propiedades aprobadas en ${ag.name}: ${list}.`;
+        return `Estas son las ofertas aprobadas de ${ag.name}: ${list}.`;
       }
-      return `Here are the approved listings for ${ag.name}: ${list}.`;
+      return `Here are the approved products, services, and listings for ${ag.name}: ${list}.`;
     }
 
     if (q.includes("hour") || q.includes("heure") || q.includes("hora") || q.includes("open")) {
@@ -1011,6 +1012,7 @@ console.log("WIDGET ERROR:", pubError);
           data: {
             full_name: ownerName,
             role: "agency_owner",
+            business_type: signupForm.businessType,
             agency_name: agencyName,
             country: signupForm.country,
             currency: signupForm.currency,
@@ -1055,6 +1057,7 @@ console.log("WIDGET ERROR:", pubError);
             owner_email: email,
             public_widget_token: widgetToken,
             name: agencyName,
+            business_type: signupForm.businessType,
             country: signupForm.country,
             time_zone: TIMEZONES[0],
             currency: signupForm.currency,
@@ -1341,13 +1344,13 @@ console.log("WIDGET ERROR:", pubError);
             <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-7 space-y-5">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-sky-400/30 text-sky-200 text-xs font-semibold">
-                  <span>Global Real Estate AI · USA, Canada, UK &amp; Europe, Africa, Asia, Australia &amp; Middle East</span>
+                  <span>Global Business AI · USA, Canada, UK &amp; Europe, Africa, Asia, Australia &amp; Middle East</span>
                 </div>
                 <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-                  Your 24/7 AI Business Assistant for Real Estate Worldwide
+                  Your 24/7 AI Business Assistant for Businesses Worldwide
                 </h1>
                 <p className="text-base sm:text-lg text-slate-200 max-w-2xl leading-relaxed">
-                  <strong>CLIENTFLOW AI</strong> powers property enquiries, multi-currency listings (<code>XAF</code>, <code>NGN</code>, <code>GHS</code>, <code>ZAR</code>, <code>USD</code>, <code>CAD</code>, <code>GBP</code>, <code>EUR</code>, <code>AED</code>, <code>AUD</code>), multi-language chat, international leads, and viewing requests for real estate companies everywhere.
+                  <strong>CLIENTFLOW AI</strong> powers customer enquiries, products and services (<code>XAF</code>, <code>NGN</code>, <code>GHS</code>, <code>ZAR</code>, <code>USD</code>, <code>CAD</code>, <code>GBP</code>, <code>EUR</code>, <code>AED</code>, <code>AUD</code>), multi-language chat, international leads, and viewing requests for businesses worldwide.
                 </p>
                 <div className="flex flex-wrap gap-3 pt-1">
                   <button
@@ -1410,7 +1413,7 @@ console.log("WIDGET ERROR:", pubError);
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       <select
-                        aria-label="Choose real estate agency"
+                        aria-label="Choose business"
                         value={activeAgency?.id || ""}
                         onChange={(e) => handleSelectWidgetAgency(e.target.value)}
                         className="bg-slate-800 text-white rounded-lg px-2.5 py-1.5 border border-slate-700"
@@ -1573,8 +1576,8 @@ console.log("WIDGET ERROR:", pubError);
           <section id="global-support" className="py-14 bg-white border-b border-slate-200">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-blue-600">Borderless Real Estate SaaS</div>
-                <h2 className="text-3xl font-bold text-slate-950 mt-1">Built for Real Estate Markets Worldwide</h2>
+                <div className="text-xs font-bold uppercase tracking-wider text-blue-600">Borderless Business AI</div>
+                <h2 className="text-3xl font-bold text-slate-950 mt-1">Built for Businesses Worldwide</h2>
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
                 {[
@@ -1595,7 +1598,7 @@ console.log("WIDGET ERROR:", pubError);
           <section id="features" className="py-16 max-w-7xl mx-auto px-4 sm:px-6">
             <div className="grid md:grid-cols-3 gap-6">
               {[
-                { title: "Per-Agency Currency & Pricing", desc: "Enter property and advisory prices in your agency's chosen currency without forcing USD conversions." },
+                { title: "Per-Agency Currency & Pricing", desc: "Enter product, service, or property prices in your business's chosen currency without forcing USD conversions." },
                 { title: "Multi-Language AI Responses", desc: "Communicate with global prospects in English, French, Spanish, Portuguese, Arabic, and more." },
                 { title: "Strict Tenant Isolation & Guardrails", desc: "Each agency has isolated data protected by PostgreSQL Row Level Security and grounded strictly in approved listings." },
               ].map((f, i) => (
@@ -1612,7 +1615,7 @@ console.log("WIDGET ERROR:", pubError);
               {[
                 { step: "Step 1", title: "Register & Set Locale", desc: "Choose any country, currency, primary/supported languages, time zone, hours, and international address." },
                 { step: "Step 2", title: "Subscribe & Activate", desc: "Complete your Starter checkout via Selar so Super Admin can verify payment and activate your agency." },
-                { step: "Step 3", title: "Manage Listings & Leads", desc: "Log in anytime from any browser to manage property listings, FAQs, viewing requests, and customer chats." },
+                { step: "Step 3", title: "Manage Listings & Leads", desc: "Log in anytime from any browser to manage products, services, listings, FAQs, bookings, enquiries, and customer chats." },
               ].map((s, i) => (
                 <div key={i} className="p-6 rounded-2xl bg-slate-50 border border-slate-200">
                   <div className="text-xs font-bold text-blue-600 uppercase">{s.step}</div>
@@ -1626,8 +1629,8 @@ console.log("WIDGET ERROR:", pubError);
           <section id="pricing" className="py-16 bg-slate-950 text-white">
             <div className="max-w-7xl mx-auto px-4 sm:px-6">
               <div className="text-center max-w-2xl mx-auto mb-10">
-                <div className="text-xs font-bold uppercase tracking-wider text-sky-400">Subscription Plans</div>
-                <h2 className="text-3xl font-bold mt-1">Simple Plans for Real Estate Teams</h2>
+                <div className="text-xs font-bold uppercase tracking-wider text-sky-400">Lifetime Access</div>
+                <h2 className="text-3xl font-bold mt-1">One-Time Lifetime Access for Every Business</h2>
               </div>
               <div className="grid md:grid-cols-3 gap-6">
                 {plans.map((p) => (
@@ -1642,7 +1645,7 @@ console.log("WIDGET ERROR:", pubError);
                       <h3 className="text-xl font-bold mt-2">{p.name}</h3>
                       <div className="mt-2 flex items-baseline gap-1">
                         <span className="text-4xl font-extrabold">${p.priceMonthly}</span>
-                        <span className="text-sm opacity-80">/month</span>
+                        <span className="text-sm opacity-80">one-time</span>
                       </div>
                       <p className="text-xs opacity-90 mt-2">{p.description}</p>
                       <ul className="mt-4 space-y-2 text-sm">
@@ -1651,16 +1654,16 @@ console.log("WIDGET ERROR:", pubError);
                         ))}
                       </ul>
                     </div>
-                    {p.id === "starter" ? (
+                    {p.id === "lifetime" ? (
                       <a
-                        href={SELAR_STARTER_URL}
+                        href={SELAR_LIFETIME_URL}
                         target="_top"
                         rel="noopener noreferrer"
                         className={`mt-6 block text-center w-full py-2.5 rounded-xl text-sm font-semibold ${
                           p.popular ? "bg-white text-blue-700" : "bg-blue-600 hover:bg-blue-500 text-white"
                         }`}
                       >
-                        Subscribe
+                        Get Lifetime Access
                       </a>
                     ) : (
                       <button
@@ -1740,7 +1743,7 @@ console.log("WIDGET ERROR:", pubError);
                 <textarea
                   required
                   rows={3}
-                  placeholder="How can we help your real estate business?"
+                  placeholder="How can we help your business?"
                   value={contactDraft.message}
                   onChange={(e) => setContactDraft({ ...contactDraft, message: e.target.value })}
                   className="w-full border border-slate-300 rounded-xl px-3.5 py-2"
@@ -1915,20 +1918,36 @@ console.log("WIDGET ERROR:", pubError);
 
             {authTab === "signup" && (
               <form onSubmit={handleSignup} className="space-y-3 text-sm">
-                <h2 className="text-2xl font-bold text-slate-950">Register Real Estate Company</h2>
+                <h2 className="text-2xl font-bold text-slate-950">Register Your Business</h2>
                 <input
                   required
                   type="text"
-                  placeholder="Agency / Brokerage Name *"
+                  placeholder="Business Name *"
                   value={signupForm.agencyName}
                   onChange={(e) => setSignupForm({ ...signupForm, agencyName: e.target.value })}
                   className="w-full border border-slate-300 rounded-xl px-3.5 py-2"
                 />
+                <select
+                  required
+                  value={signupForm.businessType}
+                  onChange={(e) => setSignupForm({ ...signupForm, businessType: e.target.value })}
+                  className="w-full border border-slate-300 rounded-xl px-3.5 py-2"
+                >
+                  <option value="real_estate">Real Estate</option>
+                  <option value="hotel">Hotels &amp; Hospitality</option>
+                  <option value="restaurant">Restaurants &amp; Cafés</option>
+                  <option value="salon">Salons &amp; Spas</option>
+                  <option value="retail">Retail &amp; Shops</option>
+                  <option value="healthcare">Clinics &amp; Healthcare</option>
+                  <option value="travel">Travel Agencies</option>
+                  <option value="automotive">Car Dealerships</option>
+                  <option value="other">Other Businesses</option>
+                </select>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <input
                     required
                     type="text"
-                    placeholder="Owner / Agent Name *"
+                    placeholder="Owner / Business Manager Name *"
                     value={signupForm.ownerName}
                     onChange={(e) => setSignupForm({ ...signupForm, ownerName: e.target.value })}
                     className="border border-slate-300 rounded-xl px-3.5 py-2"
@@ -2001,7 +2020,7 @@ console.log("WIDGET ERROR:", pubError);
                   >
                     {plans.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name} — ${p.priceMonthly}/month
+                        {p.name} — ${p.priceMonthly} one-time
                       </option>
                     ))}
                   </select>
@@ -2013,11 +2032,11 @@ console.log("WIDGET ERROR:", pubError);
                   onChange={(e) => setSignupForm({ ...signupForm, website: e.target.value })}
                   className="w-full border border-slate-300 rounded-xl px-3.5 py-2"
                 />
-                {signupForm.planId === "starter" && (
+                {signupForm.planId === "lifetime" && (
                   <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-slate-700 space-y-1">
-                    <div className="font-semibold text-blue-900">Selected Plan: STARTER ($39/month)</div>
+                    <div className="font-semibold text-blue-900">Selected Plan: LIFETIME ACCESS ($150 one-time)</div>
                     <div>
-                      Your agency details will be saved permanently with <strong>pending_activation</strong> status. Complete your Starter payment on Selar so Super Admin can verify and activate your account.
+                      Your business details will be saved permanently with <strong>pending_activation</strong> status. Complete your one-time Lifetime Access payment on Selar so Super Admin can verify and activate your account.
                     </div>
                   </div>
                 )}
@@ -2138,14 +2157,14 @@ console.log("WIDGET ERROR:", pubError);
                   onChange={(e) => updateAgency(activeAgency.id, (b) => ({ ...b, aiInstructions: e.target.value }))}
                   className="w-full border border-slate-300 rounded-xl px-3 py-2"
                 />
-                {activeAgency.planId === "starter" && (
+                {activeAgency.planId === "lifetime" && (
                   <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 space-y-2.5">
                     <div className="font-bold text-slate-900 text-sm">Complete Starter Plan Purchase on Selar</div>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       Your agency details are saved permanently. Click below to complete your Starter Plan checkout on Selar. Once payment is verified, Super Admin will activate your account.
                     </p>
                     <a
-                      href={SELAR_STARTER_URL}
+                      href={SELAR_LIFETIME_URL}
                       target="_top"
                       rel="noopener noreferrer"
                       className="block text-center w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-xs"
@@ -2209,9 +2228,9 @@ console.log("WIDGET ERROR:", pubError);
                 Signed in as {currentUser.email} · Languages: {activeAgency.supportedLanguages.join(", ")} · Token: <code>{activeAgency.publicWidgetToken}</code>
               </p>
             </div>
-            {activeAgency.subscriptionStatus !== "active" && activeAgency.planId === "starter" && (
+            {activeAgency.subscriptionStatus !== "active" && activeAgency.planId === "lifetime" && (
               <a
-                href={SELAR_STARTER_URL}
+                href={SELAR_LIFETIME_URL}
                 target="_top"
                 rel="noopener noreferrer"
                 className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold text-center shrink-0"
@@ -2245,7 +2264,7 @@ console.log("WIDGET ERROR:", pubError);
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 {activeAgency.subscriptionStatus === "pending_activation" && (
                   <a
-                    href={SELAR_STARTER_URL}
+                    href={SELAR_LIFETIME_URL}
                     target="_top"
                     rel="noopener noreferrer"
                     className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"
@@ -2283,8 +2302,8 @@ console.log("WIDGET ERROR:", pubError);
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {[
                   { id: "overview", label: "Overview" },
-                  { id: "listings_faq", label: `Listings & FAQs (${activeAgency.listings.length})` },
-                  { id: "viewings", label: `Viewing & Enquiry Requests (${activeAgency.viewingRequests.length})` },
+                  { id: "listings_faq", label: `Products, Services & FAQs (${activeAgency.listings.length})` },
+                  { id: "viewings", label: `Bookings & Enquiries (${activeAgency.viewingRequests.length})` },
                   { id: "conversations", label: `Conversations (${activeAgency.conversations.length})` },
                   { id: "leads", label: `Leads & Customers (${activeAgency.leads.length})` },
                   { id: "settings", label: "Locale, Currency & AI Settings" },
@@ -2327,28 +2346,10 @@ console.log("WIDGET ERROR:", pubError);
               {ownerTab === "listings_faq" && (
                 <div className="grid lg:grid-cols-2 gap-6">
                   <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
-                    <h3 className="font-bold text-lg">Property Listings &amp; Advisory Services</h3>
+                    <h3 className="font-bold text-lg">Products, Services &amp; Listings</h3>
                     <div className="space-y-2.5">
                       {activeAgency.listings.map((lst) => (
-                        <div key={lst.id} className="p-3.5 rounded-xl border border-slate-200 text-sm space-y-2">
-                          {Array.isArray(lst.photoUrls) && lst.photoUrls.length > 0 && (
-                            <div className="flex gap-2 overflow-x-auto pb-1">
-                              {lst.photoUrls.map((photoUrl, photoIndex) => (
-                                <div key={`${lst.id}-photo-${photoIndex}`} className="relative shrink-0">
-                                  <img
-                                    src={photoUrl}
-                                    alt={`${lst.title} ${photoIndex === 0 ? "main photo" : `photo ${photoIndex + 1}`}`}
-                                    className="h-24 w-32 rounded-lg object-cover border border-slate-200"
-                                  />
-                                  {photoIndex === 0 && (
-                                    <span className="absolute left-1 top-1 rounded bg-blue-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                                      Main
-                                    </span>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          )}
+                        <div key={lst.id} className="p-3.5 rounded-xl border border-slate-200 text-sm space-y-1">
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-bold text-slate-900">{lst.title}</span>
                             <span className="text-xs font-bold text-blue-700">
@@ -2358,7 +2359,18 @@ console.log("WIDGET ERROR:", pubError);
                           <div className="text-xs text-slate-500">
                             {lst.listingType} · {lst.neighborhood ? `${lst.neighborhood}, ` : ""}{lst.city}, {lst.country} {lst.postalCode}
                           </div>
-                          <div className="text-xs text-slate-600">{lst.summary}</div>
+                          <div className="text-xs text-slate-600">{lst.summary}</div>{lst.photoUrls?.length > 0 && (
+  <div className="grid grid-cols-2 gap-2 mt-2">
+    {lst.photoUrls.map((url, index) => (
+      <img
+        key={index}
+        src={url}
+        alt={`${lst.title} photo ${index + 1}`}
+        className="w-full h-32 object-cover rounded-lg"
+      />
+    ))}
+  </div>
+)}
                         </div>
                       ))}
                     </div>
@@ -2366,10 +2378,16 @@ console.log("WIDGET ERROR:", pubError);
                       onSubmit={async (e) => {
                         e.preventDefault();
                         if (!listingDraft.title.trim()) return;
+
                         const payload = {
                           agency_id: activeAgency.id,
                           title: listingDraft.title.trim(),
-                          listing_type: listingDraft.listingType,
+                          listing_type:
+                            activeAgency.businessType === "real_estate"
+                              ? listingDraft.listingType
+                              : ["Product", "Service", "Package", "Menu Item", "Room", "Appointment", "Other"].includes(listingDraft.listingType)
+                                ? listingDraft.listingType
+                                : "Product",
                           price: Number(listingDraft.price) || 0,
                           currency: listingDraft.currency || activeAgency.currency,
                           billing_note: listingDraft.billingNote,
@@ -2380,62 +2398,77 @@ console.log("WIDGET ERROR:", pubError);
                           neighborhood: listingDraft.neighborhood,
                           available: true,
                           summary: listingDraft.summary.trim(),
+                          photo_urls: [],
                         };
 
                         let newId = `lst-${Date.now()}`;
+                        const uploadedPaths = [];
+                        let photoUrls = [];
+
                         if (supabase) {
-                          const { data, error } = await supabase
+                          const { data: inserted, error: insertError } = await supabase
                             .from("property_listings")
                             .insert(payload)
                             .select("id")
                             .single();
-                          if (error) {
-                            showToast(`Failed to save listing: ${error.message}`);
+
+                          if (insertError) {
+                            showToast(`Failed to save listing: ${insertError.message}`);
                             return;
                           }
-                          newId = data.id;
-                        }
+                          newId = inserted.id;
 
-                        let photoUrls = [];
-                        let photoUploadWarning = "";
-                        if (supabase && listingPhotos.length > 0) {
-                          const photosForUpload = [...listingPhotos].sort(
-                            (a, b) => Number(Boolean(b.isMain)) - Number(Boolean(a.isMain))
-                          );
-                          const uploadedPaths = [];
-                          try {
-                            for (let i = 0; i < photosForUpload.length; i += 1) {
-                              const photo = photosForUpload[i];
+                          if (listingPhotos.length > 0) {
+                            const orderedPhotos = [
+                              ...listingPhotos.filter((photo) => photo.isMain),
+                              ...listingPhotos.filter((photo) => !photo.isMain),
+                            ];
+
+                            for (let i = 0; i < orderedPhotos.length; i += 1) {
+                              const photo = orderedPhotos[i];
                               const extension = photo.file.name.split(".").pop()?.toLowerCase() || "jpg";
-                              const objectPath = `${currentUser.id}/${activeAgency.id}/${newId}/${Date.now()}-${i}.${extension}`;
+                              const filePath = `${currentUser.id}/${newId}/${Date.now()}-${i}.${extension}`;
                               const { error: uploadError } = await supabase.storage
                                 .from("listing-photos")
-                                .upload(objectPath, photo.file, {
+                                .upload(filePath, photo.file, {
                                   cacheControl: "3600",
                                   upsert: false,
                                   contentType: photo.file.type,
                                 });
-                              if (uploadError) throw uploadError;
-                              uploadedPaths.push(objectPath);
-                              const { data: publicUrlData } = supabase.storage
+
+                              if (uploadError) {
+                                if (uploadedPaths.length > 0) {
+                                  await supabase.storage.from("listing-photos").remove(uploadedPaths);
+                                }
+                                await supabase.from("property_listings").delete().eq("id", newId);
+                                showToast(`Photo upload failed: ${uploadError.message}`);
+                                return;
+                              }
+
+                              uploadedPaths.push(filePath);
+                              const { data: publicData } = supabase.storage
                                 .from("listing-photos")
-                                .getPublicUrl(objectPath);
-                              photoUrls.push(publicUrlData.publicUrl);
+                                .getPublicUrl(filePath);
+                              photoUrls.push(publicData.publicUrl);
                             }
 
                             const { error: photoSaveError } = await supabase
                               .from("property_listings")
                               .update({ photo_urls: photoUrls })
-                              .eq("id", newId)
-                              .eq("agency_id", activeAgency.id);
-                            if (photoSaveError) throw photoSaveError;
-                          } catch (photoError) {
-                            if (uploadedPaths.length > 0) {
+                              .eq("id", newId);
+
+                            if (photoSaveError) {
                               await supabase.storage.from("listing-photos").remove(uploadedPaths);
+                              await supabase.from("property_listings").delete().eq("id", newId);
+                              showToast(`Could not save listing photos: ${photoSaveError.message}`);
+                              return;
                             }
-                            photoUrls = [];
-                            photoUploadWarning = `Listing saved, but photo upload failed: ${photoError.message}`;
                           }
+                        } else {
+                          photoUrls = listingPhotos
+                            .slice()
+                            .sort((a, b) => Number(b.isMain) - Number(a.isMain))
+                            .map((photo) => photo.preview);
                         }
 
                         updateAgency(activeAgency.id, (b) => ({
@@ -2460,6 +2493,9 @@ console.log("WIDGET ERROR:", pubError);
                             ...b.listings,
                           ],
                         }));
+
+                        listingPhotos.forEach((photo) => URL.revokeObjectURL(photo.preview));
+                        setListingPhotos([]);
                         setListingDraft({
                           title: "",
                           listingType: "Sale",
@@ -2473,34 +2509,39 @@ console.log("WIDGET ERROR:", pubError);
                           neighborhood: "",
                           summary: "",
                         });
-                        listingPhotos.forEach((photo) => URL.revokeObjectURL(photo.preview));
-                        setListingPhotos([]);
-                        showToast(
-                          photoUploadWarning ||
-                            (photoUrls.length > 0
-                              ? "Listing and property photos saved permanently."
-                              : "Listing saved permanently.")
-                        );
+                        showToast("Listing and photos saved successfully.");
                       }}
                       className="space-y-2 pt-3 border-t border-slate-100 text-xs"
                     >
                       <input
                         required
                         type="text"
-                        placeholder="Property or service title *"
+                        placeholder="Product, service, or listing name *"
                         value={listingDraft.title}
                         onChange={(e) => setListingDraft({ ...listingDraft, title: e.target.value })}
                         className="w-full border border-slate-300 rounded-lg px-3 py-2"
                       />
                       <div className="grid grid-cols-3 gap-2">
                         <select
-                          value={listingDraft.listingType}
+                          value={
+                            activeAgency.businessType === "real_estate" ||
+                            ["Product", "Service", "Package", "Menu Item", "Room", "Appointment", "Other"].includes(listingDraft.listingType)
+                              ? listingDraft.listingType
+                              : "Product"
+                          }
                           onChange={(e) => setListingDraft({ ...listingDraft, listingType: e.target.value })}
                           className="border border-slate-300 rounded-lg px-2 py-2"
                         >
                           <option value="Sale">Sale</option>
                           <option value="Rental">Rental</option>
-                          <option value="Valuation/Advisory">Valuation/Advisory</option>
+                          <option value="Valuation/Advisory">Valuation / Advisory</option>
+                          <option value="Product">Product</option>
+                          <option value="Service">Service</option>
+                          <option value="Package">Package</option>
+                          <option value="Menu Item">Menu Item</option>
+                          <option value="Room">Room</option>
+                          <option value="Appointment">Appointment</option>
+                          <option value="Other">Other</option>
                         </select>
                         <input
                           required
@@ -2543,95 +2584,103 @@ console.log("WIDGET ERROR:", pubError);
                         onChange={(e) => setListingDraft({ ...listingDraft, summary: e.target.value })}
                         className="w-full border border-slate-300 rounded-lg px-3 py-2"
                       />
-                      <div className="space-y-2">
-                        <label className="block font-semibold text-slate-700">
-                          Property Photos (up to 8 · JPG, PNG or WEBP · max 5MB each)
-                        </label>
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          multiple
-                          onChange={(e) => {
-                            const chosenFiles = Array.from(e.target.files || []);
-                            const availableSlots = Math.max(0, 8 - listingPhotos.length);
-                            const acceptedFiles = chosenFiles.filter((file) => {
-                              if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-                                showToast(`${file.name}: use JPG, PNG or WEBP images.`);
-                                return false;
-                              }
-                              if (file.size > 5 * 1024 * 1024) {
-                                showToast(`${file.name}: image must be 5MB or smaller.`);
-                                return false;
-                              }
-                              return true;
-                            }).slice(0, availableSlots);
-                            if (chosenFiles.length > availableSlots) {
-                              showToast("A listing can have up to 8 photos.");
-                            }
-                            setListingPhotos((prev) => [
-                              ...prev,
-                              ...acceptedFiles.map((file, index) => ({
-                                file,
-                                preview: URL.createObjectURL(file),
-                                isMain: prev.length === 0 && index === 0,
-                              })),
-                            ]);
-                            e.target.value = "";
-                          }}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
-                        />
-                        {listingPhotos.length > 0 && (
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            {listingPhotos.map((photo, index) => (
-                              <div key={`${photo.file.name}-${index}`} className="rounded-lg border border-slate-200 p-2 space-y-2">
-                                <img
-                                  src={photo.preview}
-                                  alt={`Selected property photo ${index + 1}`}
-                                  className="h-24 w-full rounded-md object-cover"
-                                />
-                                {photo.isMain && (
-                                  <div className="text-[11px] font-bold text-blue-700">Main photo</div>
-                                )}
-                                <div className="flex flex-col gap-1">
-                                  {!photo.isMain && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setListingPhotos((prev) =>
-                                          prev.map((item, itemIndex) => ({
-                                            ...item,
-                                            isMain: itemIndex === index,
-                                          }))
-                                        )
-                                      }
-                                      className="text-[11px] font-semibold text-blue-700"
-                                    >
-                                      Set as main
-                                    </button>
-                                  )}
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      URL.revokeObjectURL(photo.preview);
-                                      setListingPhotos((prev) => {
-                                        const next = prev.filter((_, itemIndex) => itemIndex !== index);
-                                        if (next.length > 0 && !next.some((item) => item.isMain)) {
-                                          next[0] = { ...next[0], isMain: true };
-                                        }
-                                        return next;
-                                      });
-                                    }}
-                                    className="text-[11px] font-semibold text-rose-600"
-                                  >
-                                    Remove
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                      <button type="submit" className="px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold">
+                    
+<div className="space-y-3 rounded-xl border border-slate-200 p-3">
+  <label className="block font-semibold text-slate-700">
+    Property Photos (up to 8 · JPG, PNG or WEBP · max 5MB each)
+  </label>
+
+  <input
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+    multiple
+    onChange={(e) => {
+      const chosenFiles = Array.from(e.target.files || []);
+      const availableSlots = Math.max(0, 8 - listingPhotos.length);
+
+      const acceptedFiles = chosenFiles.filter((file) => {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+          showToast(`${file.name}: use JPG, PNG or WEBP.`);
+          return false;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          showToast(`${file.name}: maximum size is 5MB.`);
+          return false;
+        }
+        return true;
+      }).slice(0, availableSlots);
+
+      if (chosenFiles.length > availableSlots) {
+        showToast("A listing can have up to 8 photos.");
+      }
+
+      setListingPhotos((prev) => [
+        ...prev,
+        ...acceptedFiles.map((file, index) => ({
+          file,
+          preview: URL.createObjectURL(file),
+          isMain: prev.length === 0 && index === 0,
+        })),
+      ]);
+
+      e.target.value = "";
+    }}
+    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+  />
+
+  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    {listingPhotos.map((photo, index) => (
+      <div key={`${photo.file.name}-${index}`} className="rounded-lg border p-2 space-y-2">
+        <img
+          src={photo.preview}
+          alt={`Property photo ${index + 1}`}
+          className="w-full h-28 object-cover rounded-lg"
+        />
+
+        {photo.isMain && (
+          <p className="text-xs font-bold text-green-700">Main photo</p>
+        )}
+
+        <button
+          type="button"
+          onClick={() => {
+            setListingPhotos((prev) =>
+              prev.map((item, i) => ({
+                ...item,
+                isMain: i === index,
+              }))
+            );
+          }}
+          className="w-full text-xs rounded-lg bg-blue-50 text-blue-700 p-2"
+        >
+          Set as main
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            URL.revokeObjectURL(photo.preview);
+            setListingPhotos((prev) => {
+              const remaining = prev.filter((_, i) => i !== index);
+              if (photo.isMain && remaining.length > 0) {
+                remaining[0].isMain = true;
+              }
+              return remaining;
+            });
+          }}
+          className="w-full text-xs rounded-lg bg-red-50 text-red-700 p-2"
+        >
+          Remove
+        </button>
+      </div>
+    ))}
+  </div>
+</div>
+
+                      <button
+                        type="submit"
+                        className="w-full rounded-lg bg-blue-600 px-4 py-3 font-bold text-white hover:bg-blue-700"
+                      >
                         + Add Listing
                       </button>
                     </form>
@@ -2701,7 +2750,7 @@ console.log("WIDGET ERROR:", pubError);
 
               {ownerTab === "viewings" && (
                 <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
-                  <h3 className="font-bold text-lg">Viewing, Consultation &amp; Enquiry Requests</h3>
+                  <h3 className="font-bold text-lg">Bookings, Appointments &amp; Enquiry Requests</h3>
                   {activeAgency.viewingRequests.length === 0 ? (
                     <p className="text-sm text-slate-500">No viewing requests yet.</p>
                   ) : (
@@ -2870,4 +2919,344 @@ console.log("WIDGET ERROR:", pubError);
                         onChange={(e) => updateAgency(activeAgency.id, (b) => ({ ...b, timeZone: e.target.value }))}
                         className="w-full border border-slate-300 rounded-xl px-3 py-2"
                       >
-                        {TIMEZONES.ma
+                        {TIMEZONES.map((tz) => (
+                          <option key={tz} value={tz}>{tz}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      placeholder="City"
+                      value={activeAgency.city}
+                      onChange={(e) => updateAgency(activeAgency.id, (b) => ({ ...b, city: e.target.value }))}
+                      className="border border-slate-300 rounded-xl px-3 py-2"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Region / State / Postal Code"
+                      value={activeAgency.region}
+                      onChange={(e) => updateAgency(activeAgency.id, (b) => ({ ...b, region: e.target.value }))}
+                      className="border border-slate-300 rounded-xl px-3 py-2"
+                    />
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      placeholder="International phone"
+                      value={activeAgency.phone}
+                      onChange={(e) => updateAgency(activeAgency.id, (b) => ({ ...b, phone: e.target.value }))}
+                      className="border border-slate-300 rounded-xl px-3 py-2"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Opening hours"
+                      value={activeAgency.hours}
+                      onChange={(e) => updateAgency(activeAgency.id, (b) => ({ ...b, hours: e.target.value }))}
+                      className="border border-slate-300 rounded-xl px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <div className="text-xs font-semibold mb-1.5">Supported Assistant Languages</div>
+                    <div className="flex flex-wrap gap-2">
+                      {LANGUAGES.map((lang) => {
+                        const active = activeAgency.supportedLanguages.includes(lang);
+                        return (
+                          <button
+                            key={lang}
+                            type="button"
+                            onClick={() =>
+                              updateAgency(activeAgency.id, (b) => ({
+                                ...b,
+                                supportedLanguages: active
+                                  ? b.supportedLanguages.filter((x) => x !== lang)
+                                  : [...b.supportedLanguages, lang],
+                              }))
+                            }
+                            className={`px-3 py-1 rounded-full text-xs font-semibold border ${
+                              active ? "bg-blue-600 text-white border-blue-600" : "bg-white text-slate-700 border-slate-300"
+                            }`}
+                          >
+                            {lang}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await updateAgency(activeAgency.id, (b) => b, {
+                        country: activeAgency.country,
+                        currency: activeAgency.currency,
+                        time_zone: activeAgency.timeZone,
+                        city: activeAgency.city,
+                        region: activeAgency.region,
+                        phone: activeAgency.phone,
+                        hours: activeAgency.hours,
+                        supported_languages: activeAgency.supportedLanguages,
+                      });
+                      showToast("Agency settings saved permanently.");
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-semibold"
+                  >
+                    Save Settings
+                  </button>
+                </div>
+              )}
+
+              {ownerTab === "widget" && (
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
+                  <h3 className="font-bold text-lg">Public Chatbot Link &amp; Website Embed</h3>
+                  <p className="text-xs text-slate-600">
+                    Share your direct chatbot link or embed snippet using your public widget token. Private database and auth keys stay protected.
+                  </p>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono break-all">
+                    {`${window.location.origin}/?widget=${activeAgency.publicWidgetToken}`}
+                  </div>
+                  <pre className="bg-slate-950 text-sky-200 p-4 rounded-xl text-xs overflow-x-auto">
+{`<script
+  src="${window.location.origin}/widget.js"
+  data-widget-token="${activeAgency.publicWidgetToken}"
+  data-agency-name="${activeAgency.name}"
+  async>
+</script>`}
+                  </pre>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(`${window.location.origin}/?widget=${activeAgency.publicWidgetToken}`);
+                      showToast("Public chatbot sharing link copied.");
+                    }}
+                    className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold"
+                  >
+                    Copy Sharing Link
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {view === "admin_dashboard" && currentUser?.role === "super_admin" && (
+        <div className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <div className="text-xs font-bold uppercase text-blue-600">Authenticated Super Admin ({currentUser.email})</div>
+              <h1 className="text-2xl font-bold text-slate-950">CLIENTFLOW AI Global Platform Admin</h1>
+            </div>
+            <div className="flex gap-2">
+              {[
+                { id: "agencies", label: "Agencies & Status" },
+                { id: "plans", label: "Plans & Pricing" },
+                { id: "architecture", label: "Selar & Security" },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setAdminTab(t.id)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold ${
+                    adminTab === t.id ? "bg-slate-950 text-white" : "bg-white text-slate-700 border border-slate-200"
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200">
+              <div className="text-xs text-slate-500">Registered Agencies</div>
+              <div className="text-3xl font-extrabold mt-1">{agencies.length}</div>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-slate-200">
+              <div className="text-xs text-slate-500">Active Subscriptions</div>
+              <div className="text-3xl font-extrabold mt-1">
+                {agencies.filter((a) => a.subscriptionStatus === "active").length}
+              </div>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-slate-200">
+              <div className="text-xs text-slate-500">Active MRR (USD)</div>
+              <div className="text-3xl font-extrabold text-blue-700 mt-1">${activeMrr}</div>
+            </div>
+            <div className="bg-white p-5 rounded-2xl border border-slate-200">
+              <div className="text-xs text-slate-500">Pending Activation</div>
+              <div className="text-3xl font-extrabold text-amber-600 mt-1">
+                {agencies.filter((a) => a.subscriptionStatus === "pending_activation").length}
+              </div>
+            </div>
+          </div>
+
+          {adminTab === "agencies" && (
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs text-slate-500">
+                    <th className="py-2.5 pr-4">Agency &amp; Owner</th>
+                    <th className="py-2.5 pr-4">Country &amp; Currency</th>
+                    <th className="py-2.5 pr-4">Plan</th>
+                    <th className="py-2.5 pr-4">Status</th>
+                    <th className="py-2.5">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {agencies.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-6 text-center text-xs text-slate-500">
+                        No registered agencies found yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    agencies.map((ag) => (
+                      <tr key={ag.id} className="border-b border-slate-100">
+                        <td className="py-3 pr-4">
+                          <div className="font-bold">{ag.name}</div>
+                          <div className="text-xs text-slate-500">{ag.ownerName} · {ag.ownerEmail}</div>
+                        </td>
+                        <td className="py-3 pr-4 text-xs">
+                          {ag.country} · <strong>{ag.currency}</strong>
+                        </td>
+                        <td className="py-3 pr-4 text-xs font-semibold uppercase">{ag.planId}</td>
+                        <td className="py-3 pr-4">
+                          <span
+                            className={`text-xs px-2.5 py-1 rounded-full font-semibold ${
+                              ag.subscriptionStatus === "active"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : ag.subscriptionStatus === "suspended"
+                                ? "bg-rose-100 text-rose-800"
+                                : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {ag.subscriptionStatus.replace("_", " ")}
+                          </span>
+                        </td>
+                        <td className="py-3 space-x-2">
+                          {ag.subscriptionStatus !== "active" && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await updateAgency(
+                                  ag.id,
+                                  (b) => ({ ...b, subscriptionStatus: "active" }),
+                                  { subscription_status: "active" }
+                                );
+                                showToast(`Activated ${ag.name} in Supabase.`);
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-semibold"
+                            >
+                              {ag.subscriptionStatus === "suspended" ? "Reactivate" : "Activate"}
+                            </button>
+                          )}
+                          {ag.subscriptionStatus !== "suspended" && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await updateAgency(
+                                  ag.id,
+                                  (b) => ({ ...b, subscriptionStatus: "suspended" }),
+                                  { subscription_status: "suspended" }
+                                );
+                                showToast(`Suspended ${ag.name} (data preserved).`);
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-semibold"
+                            >
+                              Suspend
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {adminTab === "plans" && (
+            <div className="grid md:grid-cols-3 gap-5">
+              {plans.map((p) => (
+                <div key={p.id} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+                  <div className="font-bold text-lg">{p.name}</div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">One-Time Price (USD)</label>
+                    <input
+                      type="number"
+                      value={p.priceMonthly}
+                      onChange={(e) => {
+                        const val = Number(e.target.value) || 0;
+                        setPlans((prev) => prev.map((x) => (x.id === p.id ? { ...x, priceMonthly: val } : x)));
+                      }}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Lifetime Message Allowance</label>
+                    <input
+                      type="number"
+                      value={p.monthlyMessages}
+                      onChange={(e) => {
+                        const val = Number(e.target.value) || 0;
+                        setPlans((prev) => prev.map((x) => (x.id === p.id ? { ...x, monthlyMessages: val } : x)));
+                      }}
+                      className="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-sm"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (supabase) {
+                        const { error } = await supabase
+                          .from("subscription_plans")
+                          .update({
+                            price: p.priceMonthly,
+                            currency: "USD",
+                            message_limit: p.monthlyMessages,
+                          })
+                          .eq("id", p.id);
+                        if (error) {
+                          showToast(`Error saving plan: ${error.message}`);
+                          return;
+                        }
+                      }
+                      showToast(`Saved ${p.name} permanently.`);
+                    }}
+                    className="w-full py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold"
+                  >
+                    Save Plan
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {adminTab === "architecture" && (
+            <div className="bg-white p-6 rounded-2xl border border-slate-200 space-y-2 text-sm text-slate-700">
+              <h3 className="font-bold text-lg text-slate-950">Selar Payment Verification &amp; RLS Security</h3>
+              <p>
+                Customers complete the one-time Lifetime Access payment on Selar (<code>{SELAR_LIFETIME_URL}</code>). Super Admin verifies payment and activates the business account, protected by Supabase Row Level Security.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      <footer className="bg-slate-950 text-slate-300 py-8 border-t border-slate-800 mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
+          <BrandMark darkBg />
+          <div className="space-y-0.5 sm:text-right">
+            <div>CLIENTFLOW AI · California, USA · Global Business Platform</div>
+            <div>
+              Contact:{" "}
+              <a href="mailto:clientflowa8@gmail.com" className="text-sky-400 underline">
+                clientflowa8@gmail.com
+              </a>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
