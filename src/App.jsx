@@ -71,20 +71,20 @@ const TIMEZONES = [
   "Australia/Sydney (AEST/AEDT)",
 ];
 
-const SELAR_LIFETIME_URL = "https://selar.com/715z9414e7";
+const SELAR_LIFETIME_URL = "https://selar.com/6l7k458657";
 const SELAR_STARTER_URL = SELAR_LIFETIME_URL;
 
 const INITIAL_PLANS = [
   {
     id: "lifetime",
     name: "LIFETIME ACCESS",
-    priceMonthly: 150,
+    priceMonthly: 30,
     monthlyMessages: 10000,
     badge: "One-Time Payment",
     checkoutUrl: SELAR_LIFETIME_URL,
     description: "Get permanent access to CLIENTFLOW AI and build your business with a 24/7 AI assistant.",
     features: [
-      "One-time payment of $150 — no monthly subscription",
+      "Limited-time launch offer: $30 one-time payment — no monthly subscription",
       "10,000 AI assistant messages",
       "AI assistant for multiple business types",
       "Products, services, listings and FAQs management",
@@ -235,7 +235,7 @@ const MARKETING_FAQS = [
   },
   {
     q: "How much does CLIENTFLOW AI cost?",
-    a: "CLIENTFLOW AI offers Lifetime Access for a one-time payment of $150 USD. There is no monthly subscription.",
+    a: "CLIENTFLOW AI Lifetime Access is currently available for a limited-time promotional price of $30 USD, paid once. There is no monthly subscription.",
   },
 ];
 
@@ -393,12 +393,12 @@ export default function App() {
           dbPlans.map((p) => ({
             id: p.id,
             name: p.name,
-            priceMonthly: Number(p.price),
+            priceMonthly: p.id === "lifetime" || String(p.name || "").toLowerCase() === "lifetime access" ? 30 : Number(p.price),
             monthlyMessages: Number(p.message_limit),
             currency: p.currency || "USD",
             badge: p.badge || "One-Time Payment",
             popular: false,
-            checkoutUrl: p.selar_url || SELAR_LIFETIME_URL,
+            checkoutUrl: SELAR_LIFETIME_URL,
             description: p.description || "",
             features: Array.isArray(p.features) ? p.features : [],
           }))
@@ -1659,8 +1659,16 @@ const params = new URLSearchParams(window.location.search);
                       <div className="text-xs font-bold uppercase opacity-80">{p.badge}</div>
                       <h3 className="text-xl font-bold mt-2">{p.name}</h3>
                       <div className="mt-2 flex items-baseline gap-1">
+                        {p.id === "lifetime" && (
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="text-[10px] uppercase tracking-wide opacity-70">Regular price</span>
+                            <span className="text-lg text-slate-400 line-through">$100</span>
+                            <span className="text-[10px] font-extrabold uppercase tracking-wide bg-emerald-400 text-slate-950 px-2 py-1 rounded-full">70% OFF</span>
+                          </div>
+                        )}
                         <span className="text-4xl font-extrabold">${p.priceMonthly}</span>
                         <span className="text-sm opacity-80">one-time</span>
+                        {p.id === "lifetime" && <div className="text-xs font-semibold text-emerald-300 mt-1">Limited-time launch promotion</div>}
                       </div>
                       <p className="text-xs opacity-90 mt-2">{p.description}</p>
                       <ul className="mt-4 space-y-2 text-sm">
@@ -2049,7 +2057,7 @@ const params = new URLSearchParams(window.location.search);
                 />
                 {signupForm.planId === "lifetime" && (
                   <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-slate-700 space-y-1">
-                    <div className="font-semibold text-blue-900">Selected Plan: LIFETIME ACCESS ($150 one-time)</div>
+                    <div className="font-semibold text-blue-900">Selected Plan: LIFETIME ACCESS ($30 one-time — launch promotion)</div>
                     <div>
                       Your business details will be saved permanently with <strong>pending_activation</strong> status. Complete your one-time Lifetime Access payment on Selar so Super Admin can verify and activate your account.
                     </div>
